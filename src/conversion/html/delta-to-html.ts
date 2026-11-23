@@ -50,6 +50,7 @@ import {
 import { collectAdjacentTableLines } from '../markdown/table-region';
 import {
   ACCORDION_FLOAT_ATTR,
+  ACCORDION_LANG_ATTR,
   ACCORDION_WIDTH_ATTR,
   AccordionLineResolver,
   buildAccordionTree,
@@ -64,6 +65,7 @@ import {
   type BlockBoxFloat,
 } from '../../schema/formats/block/block-box';
 import { plateBoxMarkup } from '../plateBox';
+import { parsePlateLang } from '../../schema/formats/block/plate-values';
 import {
   alphaMarker,
   quizMarkerAttrs,
@@ -455,6 +457,8 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
         listItemAttrs += ` data-marker="${letter}"`;
       }
       listItemAttrs += quizMarkerAttrs(line.attributes);
+      // A cue may be a list item; its box keys (title only) have no width style here.
+      listItemAttrs += plateBoxMarkup(line.attributes).markers;
 
       html += renderListItem(
         content,
@@ -941,6 +945,12 @@ function readAccordionBox(attrs: AttributeMap | undefined): AccordionBox {
   };
 }
 
+/** Language of an accordion title. */
+function accordionLangMarkup(attrs: AttributeMap | undefined): string {
+  const lang = parsePlateLang(attrs?.[ACCORDION_LANG_ATTR]);
+  return lang ? ` data-accordion-lang="${lang}"` : '';
+}
+
 /** The editor reads these attributes back from its live DOM. */
 function accordionBoxMarkup(box: AccordionBox | null): { markers: string; styles: string[] } {
   let markers = '';
@@ -997,6 +1007,7 @@ function renderAccordionFlat(
         ? ` class="scrider-accordion-title" data-accordion="${info.level}"`
         : ` class="scrider-accordion-body" data-accordion-body="${info.level}"`;
     if (info.collapsed) markers += ' data-accordion-collapsed="true"';
+    if (info.role === 'title') markers += accordionLangMarkup(attrs);
     if (info.hidden) markers += ' data-accordion-hidden="true"';
     markers += boxMarkup.markers;
     html += `<p${markers}${styleAttr}>${content}</p>${nl}`;
@@ -1046,7 +1057,10 @@ function renderAccordionDetails(
           ? readAccordionBox(normalizeAccordionLineAttributes(node.line.attributes, node.info))
           : null,
       );
-      const boxAttrs = boxMarkup.markers + joinStyleParts(boxMarkup.styles);
+      const boxAttrs =
+        boxMarkup.markers +
+        accordionLangMarkup(node.line.attributes) +
+        joinStyleParts(boxMarkup.styles);
       html += `${pad}<details class="scrider-accordion" data-level="${node.info.level}"${boxAttrs}${open}>${nl}`;
       html += `${innerPad}<summary>${summary}</summary>${nl}`;
       html += renderNodes(node.children, depth + 1);

@@ -112,6 +112,7 @@ export {
   ACCORDION_COLLAPSED_ATTR,
   ACCORDION_EXCLUSIVE_BLOCK_ATTRS,
   ACCORDION_FLOAT_ATTR,
+  ACCORDION_LANG_ATTR,
   ACCORDION_WIDTH_ATTR,
   AccordionLineResolver,
   buildAccordionTree,
@@ -125,6 +126,7 @@ export {
 export {
   QUIZ_FLOAT_ATTR,
   QUIZ_ID_ATTR,
+  QUIZ_LANG_ATTR,
   QUIZ_LIMIT_ATTR,
   QUIZ_LIMIT_NONE,
   QUIZ_PHASE_ATTR,
@@ -139,6 +141,7 @@ export {
   alphaMarker,
   quizMarkerAttrs,
   readQuizFloat,
+  readQuizLang,
   readQuizId,
   readQuizLimit,
   readQuizPhase,

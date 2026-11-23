@@ -20,6 +20,7 @@ import type { AttributeMap } from '@scrider/delta';
 
 import { parseBlockBoxFloat, parseBlockBoxLength } from '../schema/formats/block/block-box';
 import type { BlockBoxFloat } from '../schema/formats/block/block-box';
+import { parsePlateLang } from '../schema/formats/block/plate-values';
 import { QUIZ_LIMIT_NONE, parseQuizSeconds } from '../schema/formats/block/quiz';
 
 export { QUIZ_LIMIT_NONE };
@@ -33,6 +34,8 @@ export const QUIZ_PICK_ATTR = 'quiz-pick';
 export const QUIZ_PHASE_ATTR = 'quiz-phase';
 export const QUIZ_LIMIT_ATTR = 'quiz-limit';
 export const QUIZ_TIME_ATTR = 'quiz-time';
+/** Language of the quiz, on its title line. */
+export const QUIZ_LANG_ATTR = 'quiz-lang';
 
 export const QUIZ_ROLES = ['title', 'description', 'questions', 'legend', 'key'] as const;
 export type QuizRole = (typeof QUIZ_ROLES)[number];
@@ -110,6 +113,10 @@ export function alphaMarker(index: number): string {
 }
 
 /** HTML data-attributes for one quiz line. Empty when the line is not in a plate. */
+export function readQuizLang(attrs: AttributeMap | undefined): string | null {
+  return parsePlateLang(attrs?.[QUIZ_LANG_ATTR]);
+}
+
 export function quizMarkerAttrs(attrs: AttributeMap | undefined): string {
   const id = readQuizId(attrs);
   if (!id) return '';
@@ -130,6 +137,8 @@ export function quizMarkerAttrs(attrs: AttributeMap | undefined): string {
   if (phase) html += ` data-quiz-phase="${phase}"`;
   if (limit != null) html += ` data-quiz-limit="${limit}"`;
   if (time != null) html += ` data-quiz-time="${time}"`;
+  const lang = role === 'title' ? readQuizLang(attrs) : null;
+  if (lang) html += ` data-quiz-lang="${lang}"`;
   return html;
 }
 

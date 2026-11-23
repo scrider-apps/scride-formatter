@@ -27,13 +27,16 @@ import {
   ACCORDION_BODY_ATTR,
   ACCORDION_COLLAPSED_ATTR,
   ACCORDION_FLOAT_ATTR,
+  ACCORDION_LANG_ATTR,
   ACCORDION_WIDTH_ATTR,
 } from '../accordion';
 import { parseBlockBoxFloat, parseBlockBoxLength } from '../../schema/formats/block/block-box';
 import { readPlateBoxAttributes } from '../plateBox';
+import { parsePlateLang } from '../../schema/formats/block/plate-values';
 import {
   QUIZ_FLOAT_ATTR,
   QUIZ_ID_ATTR,
+  QUIZ_LANG_ATTR,
   QUIZ_LIMIT_ATTR,
   QUIZ_PHASE_ATTR,
   QUIZ_PICK_ATTR,
@@ -565,6 +568,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     }
 
     processChildren(element);
+    applyPlateLine(element);
     // Nested `<p>` / other blocks already emit their own `\n`. A trailing
     // newline here would add an extra empty quote line after
     // `<blockquote><p>A</p><p>B</p></blockquote>`. Legacy inline-only
@@ -719,6 +723,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
 
     currentBlockAttributes.list = listType;
     applyQuizMarkers(element);
+    applyPlateLine(element);
     if (indent > 0) {
       currentBlockAttributes.indent = indent;
     }
@@ -1277,16 +1282,21 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     if (!isBrOnlyParagraph) {
       processChildren(element);
     }
-    // A plate box belongs to the line that paints it. A wrapper that only
-    // contains other blocks keeps its own trailing newline free of the box.
-    if (!containsBlockChild(element)) {
-      for (const [key, value] of Object.entries(readPlateBoxAttributes(element))) {
-        currentBlockAttributes[key] = value;
-      }
-    }
+    applyPlateLine(element);
     context.pushNewline();
 
     currentBlockAttributes = prevBlockAttrs;
+  }
+
+  /**
+   * Dialog / Voice keys of the line that paints them. A wrapper that only
+   * contains other blocks keeps its own trailing newline free of them.
+   */
+  function applyPlateLine(element: DOMElement): void {
+    if (containsBlockChild(element)) return;
+    for (const [key, value] of Object.entries(readPlateBoxAttributes(element))) {
+      currentBlockAttributes[key] = value;
+    }
   }
 
   /**
@@ -1364,6 +1374,14 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     if (phase) currentBlockAttributes[QUIZ_PHASE_ATTR] = phase;
     if (limit != null) currentBlockAttributes[QUIZ_LIMIT_ATTR] = String(limit);
     if (time != null) currentBlockAttributes[QUIZ_TIME_ATTR] = String(time);
+    const lang = role === 'title' ? parsePlateLang(element.getAttribute('data-quiz-lang')) : null;
+    if (lang) currentBlockAttributes[QUIZ_LANG_ATTR] = lang;
+  }
+
+  /** Language of an accordion title, from `<p>` or `<details>`. */
+  function applyAccordionLang(element: DOMElement): void {
+    const lang = parsePlateLang(element.getAttribute('data-accordion-lang'));
+    if (lang) currentBlockAttributes[ACCORDION_LANG_ATTR] = lang;
   }
 
   /** Width and position of a level-0 accordion, from `<p>` or `<details>`. */
@@ -1386,6 +1404,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
         currentBlockAttributes[ACCORDION_COLLAPSED_ATTR] = true;
       }
       if (title === 0) applyAccordionBox(element);
+      applyAccordionLang(element);
       return;
     }
     const body = parseAccordionLevel(element.getAttribute('data-accordion-body'));
@@ -1418,6 +1437,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
       currentBlockAttributes[ACCORDION_ATTR] = level;
       if (!element.hasAttribute('open')) currentBlockAttributes[ACCORDION_COLLAPSED_ATTR] = true;
       if (level === 0) applyAccordionBox(element);
+      applyAccordionLang(element);
     }
     const newlinesBefore = newlineCount;
     if (summary) processChildren(summary);

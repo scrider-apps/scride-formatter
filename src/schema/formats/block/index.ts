@@ -27,7 +27,34 @@ export {
   codeBlockWidthFormat,
 } from './code-block';
 
-export { dialogFloatFormat, dialogWidthFormat, voiceFloatFormat, voiceWidthFormat } from './plate';
+export {
+  accordionLangFormat,
+  DIALOG_VIEWS,
+  dialogFloatFormat,
+  dialogIdFormat,
+  dialogLangFormat,
+  dialogModelFormat,
+  dialogReadonlyFormat,
+  dialogRoleFormat,
+  dialogSrcFormat,
+  dialogViewFormat,
+  dialogVoiceFormat,
+  dialogWidthFormat,
+  PLATE_ROLES,
+  quizLangFormat,
+  VOICE_VIEWS,
+  voiceFloatFormat,
+  voiceIdFormat,
+  voiceLangFormat,
+  voiceModelFormat,
+  voiceRoleFormat,
+  voiceSrcFormat,
+  voiceViewFormat,
+  voiceVoiceFormat,
+  voiceWidthFormat,
+} from './plate';
+
+export { parsePlateLang, parsePlateModel, parsePlateSrc, parsePlateVoice } from './plate-values';
 
 export {
   quizFloatFormat,

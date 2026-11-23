@@ -27,6 +27,8 @@ export const ACCORDION_COLLAPSED_ATTR = 'accordion-collapsed';
 export const ACCORDION_BODY_ATTR = 'accordion-body';
 export const ACCORDION_WIDTH_ATTR = 'accordion-width';
 export const ACCORDION_FLOAT_ATTR = 'accordion-float';
+/** Language of an accordion, on a title line. */
+export const ACCORDION_LANG_ATTR = 'accordion-lang';
 
 /** Block formats that do not combine with accordion lines (text-only model). */
 export const ACCORDION_EXCLUSIVE_BLOCK_ATTRS: readonly string[] = [
