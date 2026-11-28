@@ -37,3 +37,13 @@ export function parsePlateSrc(value: unknown): string | null {
   // eslint-disable-next-line no-control-regex
   return /[\s\u0000-\u001f\u007f]/.test(src) ? null : src;
 }
+
+const MAX_HASH_LENGTH = 64;
+
+/** Fingerprint of the text, voice and model a SoundBox sound was made from: letters, digits, `_`, `-`. */
+export function parseSoundboxHash(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const hash = value.trim();
+  if (hash.length === 0 || hash.length > MAX_HASH_LENGTH) return null;
+  return /^[A-Za-z0-9_-]+$/.test(hash) ? hash : null;
+}

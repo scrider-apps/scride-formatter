@@ -1,6 +1,12 @@
 import type { Format } from '../../Format';
 import { isBlockBoxFloat, isBlockBoxLength } from './block-box';
-import { parsePlateLang, parsePlateModel, parsePlateSrc, parsePlateVoice } from './plate-values';
+import {
+  parsePlateLang,
+  parsePlateModel,
+  parsePlateSrc,
+  parsePlateVoice,
+  parseSoundboxHash,
+} from './plate-values';
 
 /** A string key checked and cleaned by one of the plate value parsers. */
 function parsedFormat(name: string, parse: (value: unknown) => string | null): Format<string> {
@@ -149,6 +155,55 @@ export const voiceWidthFormat: Format<string | number> = {
  */
 export const voiceFloatFormat: Format<string> = {
   name: 'voice-float',
+  scope: 'block',
+
+  validate(value: string): boolean {
+    return isBlockBoxFloat(value);
+  },
+};
+
+/**
+ * Id of a SoundBox. Every line of the block carries the same id; the other keys live on
+ * the first line that has them.
+ *
+ * Delta: { insert: "
+", attributes: { "soundbox-id": "s1", "soundbox-src": "/api/media/…" } }
+ */
+export const soundboxIdFormat = parsedFormat('soundbox-id', nonEmpty);
+
+/** Baked sound of the block: a link the host gave. Absent = not baked yet. */
+export const soundboxSrcFormat = parsedFormat('soundbox-src', parsePlateSrc);
+
+/** Model that voiced the block: written by the host when it bakes, never by hand. */
+export const soundboxModelFormat = parsedFormat('soundbox-model', parsePlateModel);
+
+/** Voice of the block. Absent = the first voice of the model for the language. */
+export const soundboxVoiceFormat = parsedFormat('soundbox-voice', parsePlateVoice);
+
+/** Language of the block: `ru`, `en-us`. Absent = the language of the interface. */
+export const soundboxLangFormat = parsedFormat('soundbox-lang', parsePlateLang);
+
+/** Fingerprint of the text, voice and model the sound was made from. */
+export const soundboxHashFormat = parsedFormat('soundbox-hash', parseSoundboxHash);
+
+/**
+ * Width of a SoundBox, CSS px. Absent = full column.
+ *
+ * Delta: { insert: "
+", attributes: { "soundbox-id": "s1", "soundbox-width": "320" } }
+ */
+export const soundboxWidthFormat: Format<string | number> = {
+  name: 'soundbox-width',
+  scope: 'block',
+
+  validate(value: string | number): boolean {
+    return isBlockBoxLength(value);
+  },
+};
+
+/** Position of a SoundBox: `left` / `center` / `right`. Absent = in the line. */
+export const soundboxFloatFormat: Format<string> = {
+  name: 'soundbox-float',
   scope: 'block',
 
   validate(value: string): boolean {

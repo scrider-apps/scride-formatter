@@ -138,6 +138,111 @@ describe('dialog and voice plate lines', () => {
   });
 });
 
+function soundboxDoc(): Delta {
+  const box = { 'soundbox-id': 's1' };
+  return new Delta()
+    .insert('Intro\n', {
+      ...box,
+      header: 1,
+      'soundbox-src': '/api/media/abc?x=1&y=2',
+      'soundbox-model': 'yandex/yandex-tts',
+      'soundbox-voice': 'marina',
+      'soundbox-lang': 'en-us',
+      'soundbox-hash': 'a91f03c2',
+      'soundbox-width': '320',
+      'soundbox-float': 'right',
+    })
+    .insert('Hello there.\n', box)
+    .insert('One\n', { ...box, list: 'bullet' });
+}
+
+describe('soundbox lines', () => {
+  it('keeps valid keys in the schema and drops invalid ones', () => {
+    const registry = createDefaultRegistry();
+    expect(sanitizeDelta(soundboxDoc(), registry).ops).toEqual(soundboxDoc().ops);
+
+    const invalid = new Delta().insert('Line\n', {
+      'soundbox-id': '',
+      'soundbox-src': 'a b',
+      'soundbox-model': 'has space',
+      'soundbox-voice': 'auto',
+      'soundbox-lang': 'english language',
+      'soundbox-hash': 'not a hash!',
+      'soundbox-width': '0',
+      'soundbox-float': 'middle',
+    });
+    expect(sanitizeDelta(invalid, registry).ops).toEqual([{ insert: 'Line\n' }]);
+  });
+
+  it('refuses a hash that is empty, too long or has other characters', () => {
+    const registry = createDefaultRegistry();
+    const keeps = (hash: string): boolean =>
+      sanitizeDelta(new Delta().insert('A\n', { 'soundbox-hash': hash }), registry).ops.some(
+        (op) => isTextInsert(op) && op.attributes?.['soundbox-hash'] === hash,
+      );
+    expect(keeps('a91f03c2')).toBe(true);
+    expect(keeps('A_b-9')).toBe(true);
+    expect(keeps('x'.repeat(64))).toBe(true);
+    expect(keeps('x'.repeat(65))).toBe(false);
+    expect(keeps('')).toBe(false);
+    expect(keeps('a b')).toBe(false);
+    expect(keeps('a"b')).toBe(false);
+  });
+
+  it('round-trips a block of a heading, a paragraph and a list item through HTML', () => {
+    const html = deltaToHtml(soundboxDoc());
+    expect(html).toContain('data-soundbox-id="s1"');
+    expect(html).toContain('data-soundbox-src="/api/media/abc?x=1&amp;y=2"');
+    expect(html).toContain('data-soundbox-model="yandex/yandex-tts"');
+    expect(html).toContain('data-soundbox-voice="marina"');
+    expect(html).toContain('data-soundbox-lang="en-us"');
+    expect(html).toContain('data-soundbox-hash="a91f03c2"');
+    expect(html).toContain('data-soundbox-width="320"');
+    expect(html).toContain('data-soundbox-float="right"');
+    expect(html).toMatch(/<h1[^>]*data-soundbox-id="s1"/);
+    expect(html).toMatch(/<li[^>]*data-soundbox-id="s1"/);
+
+    expect(lines(htmlToDelta(html))).toEqual(lines(soundboxDoc()));
+    expect(deltaToHtml(htmlToDelta(html))).toBe(html);
+  });
+
+  it('keeps the keys of the first line off the lines that carry only the id', () => {
+    const html = deltaToHtml(soundboxDoc());
+    const second = html.split('<p').find((part) => part.includes('Hello there.')) ?? '';
+    expect(second).toContain('data-soundbox-id="s1"');
+    expect(second).not.toContain('data-soundbox-src');
+    expect(second).not.toContain('data-soundbox-hash');
+  });
+
+  it('writes no mode: there is no role and no view', () => {
+    const html = deltaToHtml(soundboxDoc());
+    expect(html).not.toContain('data-soundbox-role');
+    expect(html).not.toContain('data-soundbox-view');
+  });
+
+  it('writes nothing for a line without an id', () => {
+    const html = deltaToHtml(new Delta().insert('Loose\n', { 'soundbox-src': '/a.mp3' }));
+    expect(html).not.toContain('data-soundbox');
+  });
+
+  it('reads the keys from the line and not from a wrapper around it', () => {
+    const wrapped = htmlToDelta(
+      '<div data-soundbox-id="s1" data-soundbox-src="/a.mp3"><p data-soundbox-id="s1">Hi</p><p>Bye</p></div>',
+    );
+    expect(wrapped.ops).toEqual([
+      { insert: 'Hi' },
+      { insert: '\n', attributes: { 'soundbox-id': 's1' } },
+      { insert: 'Bye\n\n' },
+    ]);
+  });
+
+  it('does not take a dialog or voice line for a soundbox', () => {
+    const html = deltaToHtml(dialogDoc());
+    expect(html).not.toContain('data-soundbox');
+    expect(deltaToHtml(voiceDoc())).not.toContain('data-soundbox');
+  });
+});
+
 describe('quiz and accordion language', () => {
   it('round-trips quiz-lang on the title', () => {
     const zone = { 'quiz-id': 'q1', 'quiz-view': 'text' };

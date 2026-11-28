@@ -48,7 +48,7 @@ describe('Public API exports (@scrider/formatter)', () => {
   it('exports defaultFormats', () => {
     expect(defaultFormats).toBeDefined();
     expect(Array.isArray(defaultFormats)).toBe(true);
-    expect(defaultFormats.length).toBe(72); // 14 inline + 49 block (incl. accordion ×6, code-block ×4, quiz ×10, dialog ×10, voice ×9) + 9 embed (incl. softBreak, codeWidget, audio)
+    expect(defaultFormats.length).toBe(80); // 14 inline + 57 block (incl. accordion ×6, code-block ×4, quiz ×10, dialog ×10, voice ×9, soundbox ×8) + 9 embed (incl. softBreak, codeWidget, audio)
   });
 
   it('exports individual formats', () => {

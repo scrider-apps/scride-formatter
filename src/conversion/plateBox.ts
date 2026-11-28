@@ -1,8 +1,10 @@
 /**
- * Dialog and Voice plate lines in HTML. Every line carries its plate id, role and
+ * Dialog, Voice and SoundBox lines in HTML. Every plate line carries its plate id, role and
  * view; the title carries language, model, box and (Dialog) voice-only answer; a
- * cue carries its voice and sound. They are written as `data-*` on the line, the
- * same way `quizMarkerAttrs` marks a quiz line, and read back from that line only.
+ * cue carries its voice and sound. A SoundBox line carries its id, and the line that
+ * holds them also its sound, model, voice, language and hash. They are written as `data-*`
+ * on the line, the same way `quizMarkerAttrs` marks a quiz line, and read back from that
+ * line only.
  */
 
 import type { AttributeMap } from '@scrider/delta';
@@ -13,12 +15,15 @@ import {
   parsePlateModel,
   parsePlateSrc,
   parsePlateVoice,
+  parseSoundboxHash,
 } from '../schema/formats/block/plate-values';
 
 export const DIALOG_WIDTH_ATTR = 'dialog-width';
 export const DIALOG_FLOAT_ATTR = 'dialog-float';
 export const VOICE_WIDTH_ATTR = 'voice-width';
 export const VOICE_FLOAT_ATTR = 'voice-float';
+export const SOUNDBOX_WIDTH_ATTR = 'soundbox-width';
+export const SOUNDBOX_FLOAT_ATTR = 'soundbox-float';
 
 interface PlateSpec {
   prefix: 'dialog' | 'voice';
@@ -35,6 +40,7 @@ const PLATES: readonly PlateSpec[] = [
 const BOXES = [
   { width: DIALOG_WIDTH_ATTR, float: DIALOG_FLOAT_ATTR },
   { width: VOICE_WIDTH_ATTR, float: VOICE_FLOAT_ATTR },
+  { width: SOUNDBOX_WIDTH_ATTR, float: SOUNDBOX_FLOAT_ATTR },
 ] as const;
 
 function escapeAttr(text: string): string {
@@ -78,7 +84,28 @@ function readPlateLine(
 }
 
 /**
- * `data-dialog-*` / `data-voice-*` of one line, plus the box (`data-*-width`, `-float`)
+ * Keys of one SoundBox line, cleaned, as `soundbox-*` names. `null` when the line has no id.
+ * No role and no view: the mode of a SoundBox is never stored.
+ */
+function readSoundboxLine(get: (key: string) => unknown): Record<string, string> | null {
+  const id = plateId(get('id'));
+  if (!id) return null;
+  const out: Record<string, string> = { id };
+  const src = parsePlateSrc(get('src'));
+  if (src) out.src = src;
+  const model = parsePlateModel(get('model'));
+  if (model) out.model = model;
+  const voice = parsePlateVoice(get('voice'));
+  if (voice) out.voice = voice;
+  const lang = parsePlateLang(get('lang'));
+  if (lang) out.lang = lang;
+  const hash = parseSoundboxHash(get('hash'));
+  if (hash) out.hash = hash;
+  return out;
+}
+
+/**
+ * `data-dialog-*` / `data-voice-*` / `data-soundbox-*` of one line, plus the box (`data-*-width`, `-float`)
  * and its width style. Empty when the line is not part of a plate and has no box.
  */
 export function plateBoxMarkup(attrs: AttributeMap | undefined): {
@@ -92,6 +119,12 @@ export function plateBoxMarkup(attrs: AttributeMap | undefined): {
     if (!line) continue;
     for (const [key, value] of Object.entries(line)) {
       markers += ` data-${spec.prefix}-${key}="${value === true ? 'true' : escapeAttr(value)}"`;
+    }
+  }
+  const soundbox = readSoundboxLine((key) => attrs?.[`soundbox-${key}`]);
+  if (soundbox) {
+    for (const [key, value] of Object.entries(soundbox)) {
+      markers += ` data-soundbox-${key}="${escapeAttr(value)}"`;
     }
   }
   for (const box of BOXES) {
@@ -115,6 +148,10 @@ export function readPlateBoxAttributes(element: {
     const line = readPlateLine(spec, (key) => element.getAttribute(`data-${spec.prefix}-${key}`));
     if (!line) continue;
     for (const [key, value] of Object.entries(line)) result[`${spec.prefix}-${key}`] = value;
+  }
+  const soundbox = readSoundboxLine((key) => element.getAttribute(`data-soundbox-${key}`));
+  if (soundbox) {
+    for (const [key, value] of Object.entries(soundbox)) result[`soundbox-${key}`] = value;
   }
   for (const box of BOXES) {
     const width = parseBlockBoxLength(element.getAttribute(`data-${box.width}`));

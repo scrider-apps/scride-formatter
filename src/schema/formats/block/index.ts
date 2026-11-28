@@ -52,9 +52,23 @@ export {
   voiceViewFormat,
   voiceVoiceFormat,
   voiceWidthFormat,
+  soundboxFloatFormat,
+  soundboxHashFormat,
+  soundboxIdFormat,
+  soundboxLangFormat,
+  soundboxModelFormat,
+  soundboxSrcFormat,
+  soundboxVoiceFormat,
+  soundboxWidthFormat,
 } from './plate';
 
-export { parsePlateLang, parsePlateModel, parsePlateSrc, parsePlateVoice } from './plate-values';
+export {
+  parsePlateLang,
+  parsePlateModel,
+  parsePlateSrc,
+  parsePlateVoice,
+  parseSoundboxHash,
+} from './plate-values';
 
 export {
   quizFloatFormat,
