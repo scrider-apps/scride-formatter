@@ -19,6 +19,7 @@ import {
   LIST_TYPE_PREFIX,
   getIndentPrefix,
   renderImage,
+  markdownTitle,
   renderLink,
   renderCodeBlock,
 } from './config';
@@ -341,7 +342,13 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
     if (typeof attrs['table-row'] === 'number' && typeof attrs['table-col'] === 'number') {
       const tableLines = collectAdjacentTableLines(lines, i);
       result.push(
-        renderMarkdownTable(tableLines, embedRenderers, useLatexDelimiters, registry, softBreakStyle),
+        renderMarkdownTable(
+          tableLines,
+          embedRenderers,
+          useLatexDelimiters,
+          registry,
+          softBreakStyle,
+        ),
       );
       result.push(''); // Blank line after table — GFM requires it to end the table block
       i += tableLines.length - 1;
@@ -1043,6 +1050,7 @@ function renderEmbed(
   if (embedType === 'image') {
     const src = typeof embedValue === 'string' ? embedValue : '';
     const alt = typeof attributes?.alt === 'string' ? attributes.alt : undefined;
+    const title = typeof attributes?.title === 'string' ? attributes.title : undefined;
 
     // When float/width/height are present, use HTML <img> to preserve attributes
     const hasFloat =
@@ -1054,13 +1062,14 @@ function renderEmbed(
 
     if (hasFloat || hasWidth || hasHeight) {
       const altAttr = alt ? ` alt="${escapeHtml(alt)}"` : '';
+      const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
       const floatAttr = hasFloat ? ` data-float="${escapeHtml(String(attributes.float))}"` : '';
       const widthAttr = hasWidth ? ` width="${escapeHtml(String(attributes.width))}"` : '';
       const heightAttr = hasHeight ? ` height="${escapeHtml(String(attributes.height))}"` : '';
-      return `<img src="${escapeHtml(src)}"${altAttr}${floatAttr}${widthAttr}${heightAttr}>`;
+      return `<img src="${escapeHtml(src)}"${altAttr}${titleAttr}${floatAttr}${widthAttr}${heightAttr}>`;
     }
 
-    return renderImage(src, alt);
+    return renderImage(src, alt, title);
   }
 
   if (embedType === 'video') {
@@ -1100,12 +1109,14 @@ function renderEmbed(
     }
 
     // Simple video without attributes → readable Markdown (like images)
-    return `![Video](${src})`;
+    const videoTitle = typeof attributes?.title === 'string' ? attributes.title : undefined;
+    return `![Video](${src}${markdownTitle(videoTitle)})`;
   }
 
   if (embedType === 'audio') {
     const src = typeof embedValue === 'string' ? embedValue : '';
-    return `![Audio](${src})`;
+    const audioTitle = typeof attributes?.title === 'string' ? attributes.title : undefined;
+    return `![Audio](${src}${markdownTitle(audioTitle)})`;
   }
 
   // Code Widget embed (Phase 8 Part 3.5) — mirrors video's float/width/height

@@ -93,6 +93,32 @@ export type EmbedRenderer = (
   context?: FormatRenderContext,
 ) => string;
 
+/** ` title="…"` for the name an author gave a media embed; empty without one. */
+export function renderTitleAttr(attrs?: Record<string, unknown>): string {
+  const value = attrs?.title;
+  return typeof value === 'string' && value.trim() !== '' ? ` title="${escapeHtml(value)}"` : '';
+}
+
+/**
+ * `<audio>` with its box: `float` as `data-float`, `width` as an inline style, `title` as
+ * the `title` attribute. Without attributes it is the bare `<audio src controls>`.
+ */
+export function renderAudioHtml(value: unknown, attrs?: Record<string, unknown>): string {
+  const src = typeof value === 'string' ? value : '';
+  const floatVal = attrs?.float;
+  const widthVal = attrs?.width;
+  const float =
+    floatVal != null && typeof floatVal === 'string' && floatVal !== 'none'
+      ? ` data-float="${escapeHtml(floatVal)}"`
+      : '';
+  let style = '';
+  if (widthVal != null && (typeof widthVal === 'string' || typeof widthVal === 'number')) {
+    const w = String(widthVal);
+    if (w && w !== 'auto') style = ` style="width: ${/^\d+$/.test(w) ? w + 'px' : w}"`;
+  }
+  return `<audio src="${escapeHtml(src)}" controls${renderTitleAttr(attrs)}${float}${style}></audio>`;
+}
+
 export const EMBED_RENDERERS: Record<string, EmbedRenderer> = {
   image: (value, attrs) => {
     const src = typeof value === 'string' ? value : '';
@@ -117,7 +143,7 @@ export const EMBED_RENDERERS: Record<string, EmbedRenderer> = {
       floatVal != null && typeof floatVal === 'string' && floatVal !== 'none'
         ? ` data-float="${escapeHtml(floatVal)}"`
         : '';
-    return `<img src="${escapeHtml(src)}"${alt}${width}${height}${float}>`;
+    return `<img src="${escapeHtml(src)}"${alt}${renderTitleAttr(attrs)}${width}${height}${float}>`;
   },
 
   video: (value, attrs, context) => {
@@ -142,15 +168,12 @@ export const EMBED_RENDERERS: Record<string, EmbedRenderer> = {
     const style = styles.length > 0 ? ` style="${styles.join('; ')}"` : '';
     const embedSrc = toVideoEmbedUrl(src);
     if (embedSrc) {
-      return `<iframe src="${escapeHtml(embedSrc)}" frameborder="0" allowfullscreen${renderEmbedIframeIsolationAttrs(context, 'video')}${float}${style}></iframe>`;
+      return `<iframe src="${escapeHtml(embedSrc)}" frameborder="0" allowfullscreen${renderEmbedIframeIsolationAttrs(context, 'video')}${renderTitleAttr(attrs)}${float}${style}></iframe>`;
     }
-    return `<video src="${escapeHtml(src)}" controls${float}${style}></video>`;
+    return `<video src="${escapeHtml(src)}" controls${renderTitleAttr(attrs)}${float}${style}></video>`;
   },
 
-  audio: (value) => {
-    const src = typeof value === 'string' ? value : '';
-    return `<audio src="${escapeHtml(src)}" controls></audio>`;
-  },
+  audio: (value, attrs) => renderAudioHtml(value, attrs),
 
   codeWidget: (value, attrs, context) => {
     const src = typeof value === 'string' ? value : '';
@@ -414,10 +437,7 @@ export function renderEmbedIframeIsolationAttrs(
  * Resolve codeWidget iframe `src` (arch-set1 D2).
  * Uses the host-injected transform when present; otherwise passthrough.
  */
-export function resolveCodeWidgetEmbedSrc(
-  url: string,
-  context?: FormatRenderContext,
-): string {
+export function resolveCodeWidgetEmbedSrc(url: string, context?: FormatRenderContext): string {
   const u = typeof url === 'string' ? url.trim() : '';
   if (!u) return '';
   return context?.codeWidgetEmbedUrl ? context.codeWidgetEmbedUrl(u) : u;

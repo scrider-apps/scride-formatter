@@ -3,6 +3,7 @@ import type { DOMElement } from '../../../conversion/adapters/types';
 import type { AttributeMap } from '@scrider/delta';
 import {
   escapeHtml,
+  renderTitleAttr,
   renderEmbedIframeIsolationAttrs,
   toVideoEmbedUrl,
   fromVideoEmbedUrl,
@@ -70,9 +71,9 @@ export const videoFormat: Format<string> = {
     const style = styles.length > 0 ? ` style="${styles.join('; ')}"` : '';
     const embedSrc = toVideoEmbedUrl(src);
     if (embedSrc) {
-      return `<iframe src="${escapeHtml(embedSrc)}" frameborder="0" allowfullscreen${renderEmbedIframeIsolationAttrs(context, 'video')}${float}${style}></iframe>`;
+      return `<iframe src="${escapeHtml(embedSrc)}" frameborder="0" allowfullscreen${renderEmbedIframeIsolationAttrs(context, 'video')}${renderTitleAttr(attributes)}${float}${style}></iframe>`;
     }
-    return `<video src="${escapeHtml(src)}" controls${float}${style}></video>`;
+    return `<video src="${escapeHtml(src)}" controls${renderTitleAttr(attributes)}${float}${style}></video>`;
   },
 
   match(element: DOMElement): FormatMatchResult<string> | null {
@@ -89,9 +90,11 @@ export const videoFormat: Format<string> = {
 
     const attrs: AttributeMap = {};
     const float = element.getAttribute('data-float');
+    const title = element.getAttribute('title');
     const styleAttr = element.getAttribute('style') || '';
 
     if (float) attrs.float = float;
+    if (title) attrs.title = title;
 
     // Extract width/height from inline style
     const widthMatch = styleAttr.match(/(?:^|;\s*)width:\s*([^;]+)/);

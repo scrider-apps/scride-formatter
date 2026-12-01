@@ -20,7 +20,7 @@ import {
 } from './config';
 import { slugify } from '../utils/slugify';
 import { enrichTableBlockFromHost, type TableBlockData } from '../../schema/blocks/table';
-import { audioSrc } from '../../schema/formats/embed/audio';
+import { audioAttrs, audioSrc } from '../../schema/formats/embed/audio';
 import { ACCORDION_MAX_LEVEL } from '../../schema/formats/block/accordion';
 import {
   ACCORDION_ATTR,
@@ -429,7 +429,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
 
     if (tagName === 'audio') {
       const src = audioSrc(node);
-      if (src) context.pushEmbed({ audio: src });
+      if (src) context.pushEmbed({ audio: src }, audioAttrs(node));
       return;
     }
 
@@ -912,8 +912,10 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     const width = element.getAttribute('width');
     const height = element.getAttribute('height');
     const float = element.getAttribute('data-float');
+    const title = element.getAttribute('title');
 
     if (alt) attrs.alt = alt;
+    if (title) attrs.title = title;
     if (width) attrs.width = parseInt(width, 10);
     if (height) attrs.height = parseInt(height, 10);
     if (float) attrs.float = float;
@@ -931,9 +933,11 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
 
     const attrs: AttributeMap = {};
     const float = element.getAttribute('data-float');
+    const title = element.getAttribute('title');
     const style = element.getAttribute('style') || '';
 
     if (float) attrs.float = float;
+    if (title && element.getAttribute('data-code-widget') === null) attrs.title = title;
 
     // Extract width/height from inline style (used for floated videos)
     // Strip 'px' suffix to store clean numeric strings for roundtrip consistency

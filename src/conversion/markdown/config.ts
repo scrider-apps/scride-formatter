@@ -104,9 +104,15 @@ export function getIndentPrefix(level: number): string {
 /**
  * Render an image embed to Markdown
  */
-export function renderImage(src: string, alt?: string, _title?: string): string {
+export function renderImage(src: string, alt?: string, title?: string): string {
   const altText = alt ?? '';
-  return `![${escapeMarkdown(altText)}](${src})`;
+  return `![${escapeMarkdown(altText)}](${src}${markdownTitle(title)})`;
+}
+
+/** ` "title"` for the end of a Markdown link target; empty without a title. */
+export function markdownTitle(title?: string): string {
+  if (typeof title !== 'string' || title.trim() === '') return '';
+  return ` "${title.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
 /**

@@ -8,6 +8,7 @@ import { Delta, isInsert } from '@scrider/delta';
 import type { AttributeMap } from '@scrider/delta';
 import type { BlockHandlerRegistry } from '../../schema/BlockHandlerRegistry';
 import { htmlToDelta } from '../html/html-to-delta';
+import { unescapeHtml } from '../html/config';
 import { normalizeImportedTableOps } from './table-header-normalize';
 import { ACCORDION_MAX_LEVEL } from '../../schema/formats/block/accordion';
 import { ACCORDION_ATTR, ACCORDION_BODY_ATTR, ACCORDION_COLLAPSED_ATTR } from '../accordion';
@@ -757,16 +758,18 @@ function astToDelta(
   function processImage(node: MdastNode): void {
     const url = node.url ?? '';
     const alt = node.alt ?? '';
+    // `![alt](url "title")`: the title is the name an author gave the media.
+    const titleAttrs: AttributeMap | undefined = node.title ? { title: node.title } : undefined;
 
     // ![Video](url) → video embed (case-insensitive: ![video], ![VIDEO])
     if (alt.toLowerCase() === 'video') {
-      context.pushEmbed({ video: url });
+      context.pushEmbed({ video: url }, titleAttrs);
       return;
     }
 
     // ![Audio](url) → audio embed (case-insensitive)
     if (alt.toLowerCase() === 'audio') {
-      context.pushEmbed({ audio: url });
+      context.pushEmbed({ audio: url }, titleAttrs);
       return;
     }
 
@@ -778,6 +781,7 @@ function astToDelta(
 
     const attrs: AttributeMap = {};
     if (node.alt) attrs.alt = node.alt;
+    if (node.title) attrs.title = node.title;
 
     // Detect .drawio files by extension — render as drawio embed instead of image
     if (url.toLowerCase().endsWith('.drawio')) {
@@ -1218,10 +1222,12 @@ function astToDelta(
         flushInlineText();
         const attrs: AttributeMap = {};
         const altMatch = attrStr.match(/alt="([^"]*)"/);
+        const titleMatch = attrStr.match(/(?:^|\s)title="([^"]*)"/);
         const floatMatch = attrStr.match(/data-float="([^"]*)"/);
         const widthMatch = attrStr.match(/width="([^"]*)"/);
         const heightMatch = attrStr.match(/height="([^"]*)"/);
         if (altMatch?.[1]) attrs.alt = altMatch[1];
+        if (titleMatch?.[1]) attrs.title = unescapeHtml(titleMatch[1]);
         if (floatMatch?.[1]) attrs.float = floatMatch[1];
         if (widthMatch?.[1]) attrs.width = parseInt(widthMatch[1], 10) || widthMatch[1];
         if (heightMatch?.[1]) attrs.height = parseInt(heightMatch[1], 10) || heightMatch[1];

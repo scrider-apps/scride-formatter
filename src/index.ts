@@ -141,6 +141,7 @@ export {
   // Embed
   audioFormat,
   audioSrc,
+  audioAttrs,
   blockFormat,
   codeWidgetFormat,
   dividerFormat,

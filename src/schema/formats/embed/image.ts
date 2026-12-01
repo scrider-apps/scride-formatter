@@ -1,7 +1,7 @@
 import type { Format, FormatMatchResult } from '../../Format';
 import type { DOMElement } from '../../../conversion/adapters/types';
 import type { AttributeMap } from '@scrider/delta';
-import { escapeHtml } from '../../../conversion/html/config';
+import { escapeHtml, renderTitleAttr } from '../../../conversion/html/config';
 
 /**
  * Image embed format
@@ -71,7 +71,7 @@ export const imageFormat: Format<string> = {
       floatVal != null && typeof floatVal === 'string' && floatVal !== 'none'
         ? ` data-float="${escapeHtml(floatVal)}"`
         : '';
-    return `<img src="${escapeHtml(src)}"${alt}${width}${height}${float}>`;
+    return `<img src="${escapeHtml(src)}"${alt}${renderTitleAttr(attributes)}${width}${height}${float}>`;
   },
 
   match(element: DOMElement): FormatMatchResult<string> | null {
@@ -90,8 +90,10 @@ export const imageFormat: Format<string> = {
     const width = element.getAttribute('width');
     const height = element.getAttribute('height');
     const float = element.getAttribute('data-float');
+    const title = element.getAttribute('title');
 
     if (alt) attrs.alt = alt;
+    if (title) attrs.title = title;
     if (width) attrs.width = parseInt(width, 10);
     if (height) attrs.height = parseInt(height, 10);
     if (float) attrs.float = float;

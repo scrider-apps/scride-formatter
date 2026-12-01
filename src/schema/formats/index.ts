@@ -96,6 +96,7 @@ export type { AlignType, BlockBoxFloat, ListType, TableColAlignType } from './bl
 export {
   audioFormat,
   audioSrc,
+  audioAttrs,
   blockFormat,
   codeWidgetFormat,
   diagramFormat,
