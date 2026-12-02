@@ -303,13 +303,35 @@ describe('deltaToMarkdown', () => {
     it('converts formula embed', () => {
       const delta = new Delta().insert({ formula: 'E = mc^2' }).insert('\n');
       const md = deltaToMarkdown(delta);
-      expect(md).toBe('$E = mc^2$');
+      expect(md).toBe('$$\nE = mc^2\n$$\n');
     });
 
     it('converts formula embed with mathSyntax: latex', () => {
       const delta = new Delta().insert({ formula: 'E = mc^2' }).insert('\n');
       const md = deltaToMarkdown(delta, { mathSyntax: 'latex' });
-      expect(md).toBe('\\(E = mc^2\\)');
+      expect(md).toBe('\\[\nE = mc^2\n\\]\n');
+    });
+
+    it('preserves multiline display math and separates neighbouring paragraphs', () => {
+      const latex = 'x = 1 % comment\n+ 2\\tag{1}';
+      const delta = new Delta().insert('Before\n').insert({ formula: latex }).insert('\nAfter\n');
+      expect(deltaToMarkdown(delta)).toBe(`Before\n\n$$\n${latex}\n$$\n\nAfter`);
+    });
+
+    it('keeps formulas in text, headings and table cells inline', () => {
+      const inline = new Delta().insert('Value ').insert({ formula: 'x' }).insert(' here\n');
+      expect(deltaToMarkdown(inline)).toBe('Value $x$ here');
+      const heading = new Delta().insert({ formula: 'x' }).insert('\n', { header: 1 });
+      expect(deltaToMarkdown(heading)).toBe('# $x$');
+      const cell = new Delta().insert({ formula: 'x|y' }).insert('\n', {
+        'table-row': 0, 'table-col': 0, 'table-header': true,
+      });
+      expect(deltaToMarkdown(cell)).toContain('$x\\|y$');
+    });
+
+    it('respects a custom formula renderer on its own line', () => {
+      const delta = new Delta().insert({ formula: 'x' }).insert('\n');
+      expect(deltaToMarkdown(delta, { embedRenderers: { formula: () => 'custom' } })).toBe('custom');
     });
 
     it('converts math code-block with mathSyntax: latex', () => {

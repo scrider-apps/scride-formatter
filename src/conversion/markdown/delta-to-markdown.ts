@@ -435,6 +435,34 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       orderedListIndex = 0;
     }
 
+    // A formula alone in an unformatted paragraph is display math. Table
+    // cells, containers and custom renderers keep their existing paths.
+    const sole = line.ops.length === 1 ? line.ops[0] : undefined;
+    if (
+      sole &&
+      isInsert(sole) &&
+      typeof sole.insert === 'object' &&
+      typeof sole.insert.formula === 'string' &&
+      Object.keys(sole.insert).length === 1 &&
+      !sole.attributes &&
+      Object.keys(attrs).length === 0 &&
+      !embedRenderers.formula &&
+      !registry?.get('formula')
+    ) {
+      const previous = result[result.length - 1];
+      if (previous !== undefined && previous !== '') result.push('');
+      result.push(
+        useLatexDelimiters
+          ? `\\[\n${sole.insert.formula}\n\\]`
+          : `$$\n${sole.insert.formula}\n$$`,
+      );
+      result.push('');
+      lastWasBlockquote = false;
+      lastListType = null;
+      orderedListIndex = 0;
+      continue;
+    }
+
     // Render line content
     const content = renderLineContent(
       line.ops,
