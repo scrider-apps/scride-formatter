@@ -39,6 +39,9 @@ export const INLINE_FORMAT_SYNTAX: Record<string, { prefix: string; suffix: stri
   kbd: { prefix: '<kbd>', suffix: '</kbd>' },
 };
 
+/** Italic inside a word (`un*believ*able`): `_` does not delimit emphasis there. */
+export const INTRAWORD_ITALIC_SYNTAX = { prefix: '*', suffix: '*' };
+
 /**
  * Order of inline formats for nesting (outer to inner)
  *

@@ -12,6 +12,7 @@ import { unescapeHtml } from '../html/config';
 import { normalizeImportedTableOps } from './table-header-normalize';
 import { ACCORDION_MAX_LEVEL } from '../../schema/formats/block/accordion';
 import { ACCORDION_ATTR, ACCORDION_BODY_ATTR, ACCORDION_COLLAPSED_ATTR } from '../accordion';
+import { getNodeRequire } from '../node-require';
 
 const ACCORDION_TAG_RE = /<\/?details\b|<summary\b/i;
 const ACCORDION_TOKEN_RE =
@@ -157,18 +158,19 @@ let unified: any = null;
  * Returns true if either:
  *   - remark modules have been preloaded (via {@link preloadRemark} or a prior
  *     `markdownToDelta` / `markdownToDeltaSync` call), OR
- *   - CommonJS `require()` is available and can resolve `unified` and
- *     `remark-parse` (Node.js without ESM-only mode).
+ *   - Node.js can resolve `unified` and `remark-parse` synchronously (CJS
+ *     `require`, or `createRequire` in ESM on Node.js 20.16+).
  *
- * In browser ESM environments where `require` is undefined, this returns
- * `false` until {@link preloadRemark} has been awaited at least once.
+ * In browsers this returns `false` until {@link preloadRemark} has been
+ * awaited at least once.
  */
 export function isRemarkAvailable(): boolean {
   if (unified && remarkParse) return true;
-  if (typeof require === 'undefined') return false;
+  const nodeRequire = getNodeRequire();
+  if (!nodeRequire) return false;
   try {
-    require.resolve('unified');
-    require.resolve('remark-parse');
+    nodeRequire.resolve('unified');
+    nodeRequire.resolve('remark-parse');
     return true;
   } catch {
     return false;
@@ -329,27 +331,22 @@ export function markdownToDeltaSync(markdown: string, options: MarkdownToDeltaOp
   markdown = preprocessMarkdown(markdown, mathBlock);
 
   if (!unified || !remarkParse) {
-    if (typeof require === 'undefined') {
+    const nodeRequire = getNodeRequire();
+    if (!nodeRequire) {
       throw new Error(
         'markdownToDeltaSync requires remark to be preloaded in this environment. ' +
-          '`require()` is not available (likely browser ESM). ' +
+          'Synchronous `require()` is not available (browser, or Node.js older than 20.16). ' +
           'Call `await preloadRemark()` once on application startup before using the sync API, ' +
           'or use the async `markdownToDelta()` instead.',
       );
     }
     try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
-      const unifiedMod = require('unified');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
-      const remarkParseMod = require('remark-parse');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
-      const remarkGfmMod = require('remark-gfm');
+      const unifiedMod = nodeRequire('unified') as { unified: unknown };
+      const remarkParseMod = nodeRequire('remark-parse') as { default: unknown };
+      const remarkGfmMod = nodeRequire('remark-gfm') as { default: unknown };
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
       unified = unifiedMod.unified;
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
       remarkParse = remarkParseMod.default;
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
       remarkGfm = remarkGfmMod.default;
     } catch {
       throw new Error(
@@ -360,9 +357,7 @@ export function markdownToDeltaSync(markdown: string, options: MarkdownToDeltaOp
     // remark-math is optional
     if (!remarkMath) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
-        const remarkMathMod = require('remark-math');
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+        const remarkMathMod = nodeRequire('remark-math') as { default: unknown };
         remarkMath = remarkMathMod.default;
       } catch {
         // remark-math not installed
@@ -425,32 +420,53 @@ function astToDelta(
   // around Markdown body content; every line in between is accordion body.
   const accordionStack: { level: number; collapsed: boolean; titled: boolean }[] = [];
 
+  // Block attributes of the paragraph being read (blockquote, list item). A soft line
+  // break inside it (`> a\n> b`, `- a\n  b`) arrives as `\n` in a text node; each such
+  // line keeps the paragraph's block attributes instead of falling out as plain text.
+  let softLineAttrs: AttributeMap | null = null;
+
+  function insertNewline(attrs?: AttributeMap): void {
+    attrs = withAccordionBody(attrs);
+    if (attrs && Object.keys(attrs).length > 0) {
+      delta.insert('\n', attrs);
+    } else {
+      delta.insert('\n');
+    }
+  }
+
+  function insertText(text: string, attrs: AttributeMap): void {
+    const lineAttrs = softLineAttrs;
+    const parts = lineAttrs ? text.split('\n') : [text];
+    parts.forEach((part, index) => {
+      if (index > 0 && lineAttrs) insertNewline(lineAttrs);
+      if (!part) return;
+      if (Object.keys(attrs).length > 0) {
+        delta.insert(part, attrs);
+      } else {
+        delta.insert(part);
+      }
+    });
+  }
+
+  function flushPendingText(): void {
+    if (pendingText) {
+      insertText(pendingText, currentInlineAttrs);
+      pendingText = '';
+    }
+  }
+
   const context: ParserContext = {
     delta,
     pushText(text: string, attrs?: AttributeMap) {
       if (attrs && Object.keys(attrs).length > 0) {
-        if (pendingText) {
-          if (Object.keys(currentInlineAttrs).length > 0) {
-            delta.insert(pendingText, currentInlineAttrs);
-          } else {
-            delta.insert(pendingText);
-          }
-          pendingText = '';
-        }
-        delta.insert(text, { ...currentInlineAttrs, ...attrs });
+        flushPendingText();
+        insertText(text, { ...currentInlineAttrs, ...attrs });
       } else {
         pendingText += text;
       }
     },
     pushEmbed(embed: Record<string, unknown>, attrs?: AttributeMap) {
-      if (pendingText) {
-        if (Object.keys(currentInlineAttrs).length > 0) {
-          delta.insert(pendingText, currentInlineAttrs);
-        } else {
-          delta.insert(pendingText);
-        }
-        pendingText = '';
-      }
+      flushPendingText();
       if (attrs && Object.keys(attrs).length > 0) {
         delta.insert(embed, attrs);
       } else {
@@ -458,20 +474,8 @@ function astToDelta(
       }
     },
     pushNewline(attrs?: AttributeMap) {
-      if (pendingText) {
-        if (Object.keys(currentInlineAttrs).length > 0) {
-          delta.insert(pendingText, currentInlineAttrs);
-        } else {
-          delta.insert(pendingText);
-        }
-        pendingText = '';
-      }
-      attrs = withAccordionBody(attrs);
-      if (attrs && Object.keys(attrs).length > 0) {
-        delta.insert('\n', attrs);
-      } else {
-        delta.insert('\n');
-      }
+      flushPendingText();
+      insertNewline(attrs);
     },
   };
 
@@ -588,10 +592,14 @@ function astToDelta(
         processRootChildren(node, blockAttrs);
         break;
 
-      case 'paragraph':
+      case 'paragraph': {
+        const outerSoftLineAttrs = softLineAttrs;
+        softLineAttrs = Object.keys(blockAttrs).length > 0 ? blockAttrs : null;
         processChildren(node, blockAttrs);
         context.pushNewline(blockAttrs);
+        softLineAttrs = outerSoftLineAttrs;
         break;
+      }
 
       case 'heading': {
         const headerId = extractHeadingId(node);
@@ -722,14 +730,7 @@ function astToDelta(
   function processInline(node: MdastNode, attrs: AttributeMap): void {
     const prevAttrs = { ...currentInlineAttrs };
 
-    if (pendingText) {
-      if (Object.keys(currentInlineAttrs).length > 0) {
-        delta.insert(pendingText, currentInlineAttrs);
-      } else {
-        delta.insert(pendingText);
-      }
-      pendingText = '';
-    }
+    flushPendingText();
 
     currentInlineAttrs = { ...currentInlineAttrs, ...attrs };
 
@@ -739,14 +740,7 @@ function astToDelta(
       }
     }
 
-    if (pendingText) {
-      if (Object.keys(currentInlineAttrs).length > 0) {
-        delta.insert(pendingText, currentInlineAttrs);
-      } else {
-        delta.insert(pendingText);
-      }
-      pendingText = '';
-    }
+    flushPendingText();
 
     currentInlineAttrs = prevAttrs;
   }
@@ -820,9 +814,6 @@ function astToDelta(
         for (const child of item.children) {
           if (child.type === 'list') {
             processList(child, indent + 1);
-          } else if (child.type === 'paragraph') {
-            processChildren(child, {});
-            context.pushNewline(blockAttrs);
           } else {
             processNode(child, blockAttrs);
           }
@@ -965,7 +956,7 @@ function astToDelta(
    */
   function processBlockHtml(html: string): void {
     // Flush pending inline content
-    flushInlineText();
+    flushPendingText();
 
     // Delegate to existing htmlToDelta with all registered block handlers
     const blockDelta = htmlToDelta(html, blockHandlers ? { blockHandlers } : {});
@@ -1012,7 +1003,7 @@ function astToDelta(
   function ensureAccordionTitle(): void {
     const top = accordionStack[accordionStack.length - 1];
     if (!top || top.titled) return;
-    flushInlineText();
+    flushPendingText();
     delta.insert('\n', accordionTitleAttrs(top));
     top.titled = true;
   }
@@ -1060,7 +1051,7 @@ function astToDelta(
           processSegment(match[2] ?? '');
           continue;
         }
-        flushInlineText();
+        flushPendingText();
         for (const op of htmlToDelta(match[2] ?? '').ops) {
           if (!isInsert(op)) continue;
           if (typeof op.insert !== 'string') {
@@ -1078,20 +1069,6 @@ function astToDelta(
       }
     }
     processSegment(html.slice(last));
-  }
-
-  /**
-   * Flush pending text into delta with current inline attributes.
-   */
-  function flushInlineText(): void {
-    if (pendingText) {
-      if (Object.keys(currentInlineAttrs).length > 0) {
-        delta.insert(pendingText, currentInlineAttrs);
-      } else {
-        delta.insert(pendingText);
-      }
-      pendingText = '';
-    }
   }
 
   /**
@@ -1139,7 +1116,7 @@ function astToDelta(
     const openTagMatch = html.match(/^<(u|ins|sub|sup|mark|kbd|b|strong|i|em|s|del|strike)>$/i);
     if (openTagMatch) {
       const tag = openTagMatch[1]?.toLowerCase() ?? '';
-      flushInlineText();
+      flushPendingText();
       const attr = tagToInlineAttr(tag);
       if (attr) {
         currentInlineAttrs = { ...currentInlineAttrs, [attr[0]]: attr[1] };
@@ -1151,7 +1128,7 @@ function astToDelta(
     const closeTagMatch = html.match(/^<\/(u|ins|sub|sup|mark|kbd|b|strong|i|em|s|del|strike)>$/i);
     if (closeTagMatch) {
       const tag = closeTagMatch[1]?.toLowerCase() ?? '';
-      flushInlineText();
+      flushPendingText();
       const attr = tagToInlineAttr(tag);
       if (attr) {
         const newAttrs = { ...currentInlineAttrs };
@@ -1164,7 +1141,7 @@ function astToDelta(
     // Opening <span style="..."> — extract color and/or background-color
     const spanMatch = html.match(/^<span\s+style="([^"]*)">/i);
     if (spanMatch) {
-      flushInlineText();
+      flushPendingText();
       const style = spanMatch[1] ?? '';
       const addedKeys: string[] = [];
 
@@ -1201,7 +1178,7 @@ function astToDelta(
 
     // Closing </span> — pop attributes added by the matching opening <span>
     if (/^<\/span>$/i.test(html)) {
-      flushInlineText();
+      flushPendingText();
       const keys = spanAttrStack.pop();
       if (keys) {
         const newAttrs = { ...currentInlineAttrs };
@@ -1219,7 +1196,7 @@ function astToDelta(
       const attrStr = imgMatch[1] ?? '';
       const srcMatch = attrStr.match(/src="([^"]*)"/);
       if (srcMatch) {
-        flushInlineText();
+        flushPendingText();
         const attrs: AttributeMap = {};
         const altMatch = attrStr.match(/alt="([^"]*)"/);
         const titleMatch = attrStr.match(/(?:^|\s)title="([^"]*)"/);

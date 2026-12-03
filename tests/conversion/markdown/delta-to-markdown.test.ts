@@ -71,6 +71,25 @@ describe('deltaToMarkdown', () => {
       expect(md).toBe('Hello _World_');
     });
 
+    it('uses * for italic inside a word', () => {
+      const delta = new Delta().insert('un').insert('believ', { italic: true }).insert('able\n');
+      expect(deltaToMarkdown(delta)).toBe('un*believ*able');
+    });
+
+    it('uses * for italic touching a word on one side', () => {
+      const delta = new Delta().insert('re').insert('do', { italic: true }).insert(' it\n');
+      expect(deltaToMarkdown(delta)).toBe('re*do* it');
+    });
+
+    it('keeps _ when italic meets punctuation or another italic op', () => {
+      const delta = new Delta()
+        .insert('(')
+        .insert('a', { italic: true })
+        .insert('b', { italic: true, bold: true })
+        .insert(')\n');
+      expect(deltaToMarkdown(delta)).toBe('(_a_**_b_**)');
+    });
+
     it('converts strikethrough text', () => {
       const delta = new Delta().insert('Hello ', {}).insert('World', { strike: true }).insert('\n');
       const md = deltaToMarkdown(delta);

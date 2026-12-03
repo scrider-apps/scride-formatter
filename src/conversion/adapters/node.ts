@@ -5,6 +5,7 @@
  */
 
 import type { DOMAdapter, DOMDocument, DOMDocumentFragment, DOMNode } from './types';
+import { getNodeRequire } from '../node-require';
 
 // jsdom types - loaded dynamically
 interface JsdomInstance {
@@ -64,8 +65,9 @@ function isJsdomAvailable(): boolean {
     if (jsdomModule) return true;
     if (jsdomLoadError) return false;
 
-    // Try to require jsdom (sync check)
-    require.resolve('jsdom');
+    const nodeRequire = getNodeRequire();
+    if (!nodeRequire) return false;
+    nodeRequire.resolve('jsdom');
     return true;
   } catch {
     return false;
@@ -153,13 +155,13 @@ export class NodeDOMAdapter implements DOMAdapter {
       return this.jsdom;
     }
 
-    // Synchronous require for already-resolved module
-    if (!isJsdomAvailable()) {
+    const nodeRequire = getNodeRequire();
+    if (!nodeRequire || !isJsdomAvailable()) {
       throw new Error('jsdom is not available. Install it with: pnpm add jsdom');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('jsdom') as JsdomModuleType;
+    const mod = nodeRequire('jsdom') as JsdomModuleType;
+    jsdomModule = mod;
     this.jsdom = new mod.JSDOM('<!DOCTYPE html><html><body></body></html>');
 
     return this.jsdom;

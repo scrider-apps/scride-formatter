@@ -525,6 +525,18 @@ describe('htmlToDelta', () => {
         { insert: '\n', attributes: { align: 'justify' } },
       ]);
     });
+
+    it('keeps alignment on a list item through deltaToHtml', () => {
+      const source = new Delta()
+        .insert('x')
+        .insert('\n', { list: 'bullet', align: 'right' })
+        .insert('y')
+        .insert('\n', { list: 'ordered', align: 'center' });
+      const html = deltaToHtml(source);
+      expect(html).toContain('<li style="text-align: right">x</li>');
+
+      expect(htmlToDelta(html).ops).toEqual(source.ops);
+    });
   });
 
   describe('indent', () => {

@@ -14,6 +14,7 @@ import { collectAdjacentTableLines } from './table-region';
 import {
   escapeMarkdown,
   INLINE_FORMAT_SYNTAX,
+  INTRAWORD_ITALIC_SYNTAX,
   MD_INLINE_FORMAT_ORDER,
   BLOCK_FORMAT_PREFIX,
   LIST_TYPE_PREFIX,
@@ -920,7 +921,8 @@ function renderLineContent(
     run = '';
   };
 
-  for (const op of ops) {
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i]!;
     const fullAttrs: AttributeMap | undefined = op.attributes;
     const style = inCodeBlock ? null : inlineStyleOf(fullAttrs);
     const key = inlineStyleKey(style);
@@ -937,7 +939,10 @@ function renderLineContent(
         // Don't escape or format in code blocks
         run += text;
       } else {
-        run += renderInlineText(text, attrs);
+        const intraword =
+          !!attrs?.italic &&
+          (touchesWordChar(ops[i - 1], 'end') || touchesWordChar(ops[i + 1], 'start'));
+        run += renderInlineText(text, attrs, intraword);
       }
     } else if (isEmbedInsert(op)) {
       const embed: Record<string, unknown> = op.insert;
@@ -960,10 +965,27 @@ function renderLineContent(
   return result;
 }
 
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+
+/**
+ * Whether a neighbouring non-italic text op meets the italic run with a letter or digit.
+ * `_` cannot open or close emphasis inside a word (CommonMark 6.2), `*` can.
+ */
+function touchesWordChar(op: InsertOp | undefined, side: 'start' | 'end'): boolean {
+  if (!op || !isTextInsert(op) || op.attributes?.italic) return false;
+  const text: string = op.insert;
+  const ch = side === 'start' ? text[0] : text[text.length - 1];
+  return ch !== undefined && WORD_CHAR_RE.test(ch);
+}
+
 /**
  * Render inline text with formatting
  */
-function renderInlineText(text: string, attributes?: AttributeMap): string {
+function renderInlineText(
+  text: string,
+  attributes?: AttributeMap,
+  intraword: boolean = false,
+): string {
   if (!attributes || Object.keys(attributes).length === 0) {
     return escapeMarkdown(text);
   }
@@ -980,7 +1002,8 @@ function renderInlineText(text: string, attributes?: AttributeMap): string {
     const format = MD_INLINE_FORMAT_ORDER[i];
     if (!format || !attributes[format]) continue;
 
-    const syntax = INLINE_FORMAT_SYNTAX[format];
+    const syntax =
+      format === 'italic' && intraword ? INTRAWORD_ITALIC_SYNTAX : INLINE_FORMAT_SYNTAX[format];
     if (syntax) {
       result = `${syntax.prefix}${result}${syntax.suffix}`;
     }

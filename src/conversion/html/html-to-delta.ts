@@ -722,6 +722,10 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     }
 
     currentBlockAttributes.list = listType;
+    const align = getAlignment(element);
+    if (align) {
+      currentBlockAttributes.align = align;
+    }
     applyQuizMarkers(element);
     applyPlateLine(element);
     if (indent > 0) {

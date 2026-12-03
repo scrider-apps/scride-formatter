@@ -37,6 +37,12 @@ describe.runIf(runTests)('markdownToDelta', () => {
       const delta = await markdownToDelta(md);
       expect(delta.ops).toEqual(source.ops);
     });
+
+    it('round-trips italic inside a word', async () => {
+      const source = new Delta().insert('un').insert('believ', { italic: true }).insert('able\n');
+      const delta = await markdownToDelta(deltaToMarkdown(source));
+      expect(delta.ops).toEqual(source.ops);
+    });
   });
 
   describe('inline formatting', () => {
@@ -233,6 +239,26 @@ describe.runIf(runTests)('markdownToDelta', () => {
         { insert: '\n', attributes: { list: 'bullet', indent: 2 } },
       ]);
     });
+
+    it('keeps the list on every line of a wrapped item', async () => {
+      const delta = await markdownToDelta('- Line 1\n  Line 2');
+      expect(delta.ops).toEqual([
+        { insert: 'Line 1' },
+        { insert: '\n', attributes: { list: 'bullet' } },
+        { insert: 'Line 2' },
+        { insert: '\n', attributes: { list: 'bullet' } },
+      ]);
+    });
+
+    it('keeps inline marks across a wrapped item line', async () => {
+      const delta = await markdownToDelta('- **a\n  b**');
+      expect(delta.ops).toEqual([
+        { insert: 'a', attributes: { bold: true } },
+        { insert: '\n', attributes: { list: 'bullet' } },
+        { insert: 'b', attributes: { bold: true } },
+        { insert: '\n', attributes: { list: 'bullet' } },
+      ]);
+    });
   });
 
   describe('blockquote', () => {
@@ -242,6 +268,26 @@ describe.runIf(runTests)('markdownToDelta', () => {
         { insert: 'Quoted text' },
         { insert: '\n', attributes: { blockquote: true } },
       ]);
+    });
+
+    it('keeps the quote on every line of a multi-line blockquote', async () => {
+      const delta = await markdownToDelta('> Line 1\n> Line 2');
+      expect(delta.ops).toEqual([
+        { insert: 'Line 1' },
+        { insert: '\n', attributes: { blockquote: true } },
+        { insert: 'Line 2' },
+        { insert: '\n', attributes: { blockquote: true } },
+      ]);
+    });
+
+    it('round-trips a two-line blockquote through deltaToMarkdown', async () => {
+      const source = new Delta()
+        .insert('Line 1')
+        .insert('\n', { blockquote: true })
+        .insert('Line 2')
+        .insert('\n', { blockquote: true });
+      const delta = await markdownToDelta(deltaToMarkdown(source));
+      expect(delta.ops).toEqual(source.ops);
     });
   });
 
