@@ -276,12 +276,21 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
   let lastWasBlockquote = false;
 
   const result: string[] = [];
+  let lastKind: 'paragraph' | 'heading' | 'other' = 'other';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!line) continue;
     const attrs = line.attributes;
     const isBlockquote = !!attrs.blockquote;
+    if (
+      (attrs.header != null || lastKind === 'heading') &&
+      line.ops.length > 0 &&
+      result.length > 0 &&
+      result[result.length - 1] !== ''
+    ) {
+      result.push('');
+    }
 
     // Quiz plate → the same HTML the editor round-trips (alpha markers + roles).
     const quizId = readQuizId(attrs);
@@ -300,6 +309,7 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       lastListType = null;
       orderedListIndex = 0;
       lastWasBlockquote = false;
+      lastKind = 'other';
       continue;
     }
 
@@ -335,6 +345,7 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       lastListType = null;
       orderedListIndex = 0;
       lastWasBlockquote = false;
+      lastKind = 'other';
       continue;
     }
 
@@ -355,6 +366,7 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       lastListType = null;
       orderedListIndex = 0;
       lastWasBlockquote = false;
+      lastKind = 'other';
       continue;
     }
 
@@ -404,6 +416,7 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       i += codeLines.length - 1; // Skip processed lines
       lastListType = null;
       orderedListIndex = 0;
+      lastKind = 'other';
       continue;
     }
 
@@ -452,14 +465,13 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       const previous = result[result.length - 1];
       if (previous !== undefined && previous !== '') result.push('');
       result.push(
-        useLatexDelimiters
-          ? `\\[\n${sole.insert.formula}\n\\]`
-          : `$$\n${sole.insert.formula}\n$$`,
+        useLatexDelimiters ? `\\[\n${sole.insert.formula}\n\\]` : `$$\n${sole.insert.formula}\n$$`,
       );
       result.push('');
       lastWasBlockquote = false;
       lastListType = null;
       orderedListIndex = 0;
+      lastKind = 'other';
       continue;
     }
 
@@ -482,12 +494,19 @@ function deltaToMarkdownInner(delta: Delta, options: DeltaToMarkdownOptions): st
       // Empty line with no block formatting
       result.push(preserveEmptyLines ? '<br>' : '');
       lastWasBlockquote = false;
+      lastKind = 'other';
       continue;
     }
 
-    // Apply block formatting
+    // Apply block formatting. Only two adjacent ordinary paragraphs get an
+    // explicit Markdown separator; list items and special blocks stay tight.
+    const plainParagraph = !listType && !hasBlockFormat(attrs) && !isBlockquote;
+    if (plainParagraph && lastKind === 'paragraph' && result[result.length - 1] !== '') {
+      result.push('');
+    }
     const markdown = renderBlockFormat(content, attrs, orderedListIndex, strict);
     result.push(markdown);
+    lastKind = attrs.header != null ? 'heading' : plainParagraph ? 'paragraph' : 'other';
 
     // After a standalone <img> tag (floated/sized image), add a blank line so
     // CommonMark type-7 HTML block terminates before the next paragraph.

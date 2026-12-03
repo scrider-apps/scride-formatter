@@ -17,7 +17,28 @@ describe('deltaToMarkdown', () => {
     it('converts multiple paragraphs', () => {
       const delta = new Delta().insert('First\n').insert('Second\n');
       const md = deltaToMarkdown(delta);
-      expect(md).toBe('First\nSecond');
+      expect(md).toBe('First\n\nSecond');
+    });
+
+    it('separates headings from surrounding paragraphs without edge blanks', () => {
+      const delta = new Delta()
+        .insert('Before\n')
+        .insert('Heading\n', { header: 2 })
+        .insert('After\n');
+      expect(deltaToMarkdown(delta)).toBe('Before\n\n## Heading\n\nAfter');
+      expect(deltaToMarkdown(new Delta().insert('Only\n', { header: 1 }))).toBe('# Only');
+    });
+
+    it('keeps adjacent list items compact', () => {
+      const delta = new Delta()
+        .insert('A\n', { list: 'ordered' })
+        .insert('B\n', { list: 'ordered' });
+      expect(deltaToMarkdown(delta)).toBe('1. A\n2. B');
+    });
+
+    it('does not add a blank line between a paragraph and a list', () => {
+      const delta = new Delta().insert('Paragraph\n').insert('Item\n', { list: 'bullet' });
+      expect(deltaToMarkdown(delta)).toBe('Paragraph\n- Item');
     });
 
     it('escapes special Markdown characters', () => {
@@ -144,7 +165,7 @@ describe('deltaToMarkdown', () => {
         .insert('H5\n', { header: 5 })
         .insert('H6\n', { header: 6 });
       const md = deltaToMarkdown(delta);
-      expect(md).toBe('### H3\n#### H4\n##### H5\n###### H6');
+      expect(md).toBe('### H3\n\n#### H4\n\n##### H5\n\n###### H6');
     });
 
     it('converts header with inline formatting', () => {
@@ -324,14 +345,18 @@ describe('deltaToMarkdown', () => {
       const heading = new Delta().insert({ formula: 'x' }).insert('\n', { header: 1 });
       expect(deltaToMarkdown(heading)).toBe('# $x$');
       const cell = new Delta().insert({ formula: 'x|y' }).insert('\n', {
-        'table-row': 0, 'table-col': 0, 'table-header': true,
+        'table-row': 0,
+        'table-col': 0,
+        'table-header': true,
       });
       expect(deltaToMarkdown(cell)).toContain('$x\\|y$');
     });
 
     it('respects a custom formula renderer on its own line', () => {
       const delta = new Delta().insert({ formula: 'x' }).insert('\n');
-      expect(deltaToMarkdown(delta, { embedRenderers: { formula: () => 'custom' } })).toBe('custom');
+      expect(deltaToMarkdown(delta, { embedRenderers: { formula: () => 'custom' } })).toBe(
+        'custom',
+      );
     });
 
     it('converts math code-block with mathSyntax: latex', () => {
@@ -423,7 +448,7 @@ describe('deltaToMarkdown', () => {
         .insert('Item 2\n', { list: 'bullet' });
 
       const md = deltaToMarkdown(delta);
-      expect(md).toBe('# Title\nThis is a **bold** paragraph.\n- Item 1\n- Item 2');
+      expect(md).toBe('# Title\n\nThis is a **bold** paragraph.\n- Item 1\n- Item 2');
     });
   });
 
@@ -444,12 +469,10 @@ describe('deltaToMarkdown', () => {
     });
 
     it('does not affect internal newlines between blocks', () => {
-      const delta = new Delta()
-        .insert('Title\n', { header: 1 })
-        .insert('paragraph\n');
+      const delta = new Delta().insert('Title\n', { header: 1 }).insert('paragraph\n');
       const md = deltaToMarkdown(delta, { trimTrailingNewlines: true });
       // Internal \n between # Title and paragraph is preserved.
-      expect(md).toBe('# Title\nparagraph');
+      expect(md).toBe('# Title\n\nparagraph');
     });
 
     it('is a no-op when the output already has no trailing newlines', () => {
