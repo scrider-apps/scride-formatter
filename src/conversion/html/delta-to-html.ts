@@ -273,6 +273,8 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
     if (id === openQuizId) return;
     closeQuiz();
     if (!id) return;
+    // closeQuiz only closes lists inside a plate. The list before this one is still open.
+    closeOpenLists();
     const view = readQuizView(attributes) ?? 'text';
     const width = readQuizWidth(attributes);
     const float = readQuizFloat(attributes);

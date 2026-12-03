@@ -464,6 +464,22 @@ describe('deltaToHtml', () => {
       expect(html).toContain('data-quiz-role="questions"');
       expect(html.endsWith('</div>')).toBe(true);
     });
+
+    it('closes a list before the quiz plate', () => {
+      const zone = { 'quiz-id': 'q1', 'quiz-view': 'interactive' };
+      const delta = new Delta()
+        .insert('be going to\n', { list: 'bullet' })
+        .insert('Tenses\n', { ...zone, 'quiz-role': 'title' })
+        .insert('Look now.\n', { ...zone, 'quiz-role': 'questions', list: 'ordered' });
+
+      expect(deltaToHtml(delta)).toBe(
+        '<ul><li>be going to</li></ul>' +
+          '<div class="scrider-quiz" data-quiz-id="q1" data-quiz-view="interactive">' +
+          '<p data-quiz-id="q1" data-quiz-role="title" data-quiz-view="interactive">Tenses</p>' +
+          '<ol><li data-quiz-id="q1" data-quiz-role="questions" data-quiz-view="interactive">Look now.</li></ol>' +
+          '</div>',
+      );
+    });
   });
 
   describe('alignment', () => {
