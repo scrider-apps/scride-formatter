@@ -130,6 +130,42 @@ describe('Embed Formats', () => {
       expect(formulaFormat.validate!('')).toBe(false);
       expect(formulaFormat.validate!('   ')).toBe(false);
     });
+
+    it('should validate a line break followed by any character', () => {
+      expect(
+        formulaFormat.validate!(
+          '\\begin{aligned}&\\min_{\\mathbf{w}}\\;\\mathbf{w}^{\\mathsf T}\\boldsymbol{\\Sigma}\\mathbf{w},\\\\&\\mathbf{1}^{\\mathsf T}\\mathbf{w}=1,\\end{aligned}\\tag{5}',
+        ),
+      ).toBe(true);
+      expect(formulaFormat.validate!('a\\\\&b')).toBe(true);
+      expect(formulaFormat.validate!('\\begin{cases}1\\\\2\\end{cases}')).toBe(true);
+    });
+
+    it('should validate one-character commands', () => {
+      for (const latex of [
+        'a \\& b',
+        '50\\%',
+        '\\$5',
+        '\\#1',
+        'a\\|b',
+        'a\\:b',
+        'a\\>b',
+        'a\\ b',
+      ]) {
+        expect(formulaFormat.validate!(latex)).toBe(true);
+      }
+    });
+
+    it('should not count escaped braces and brackets', () => {
+      expect(formulaFormat.validate!('\\left\\{ x \\right.')).toBe(true);
+      expect(formulaFormat.validate!('\\{x\\}')).toBe(true);
+    });
+
+    it('should reject a lone or unknown backslash', () => {
+      expect(formulaFormat.validate!('a\\')).toBe(false);
+      expect(formulaFormat.validate!('\\1')).toBe(false);
+      expect(formulaFormat.validate!('a\\@b')).toBe(false);
+    });
   });
 
   describe('blockFormat', () => {
@@ -250,11 +286,9 @@ describe('Embed Formats', () => {
     });
 
     it('should add credentialless when embed isolation is enabled', () => {
-      const html = videoFormat.render!(
-        'https://www.youtube.com/watch?v=abc',
-        undefined,
-        { embed: { credentialless: true } },
-      );
+      const html = videoFormat.render!('https://www.youtube.com/watch?v=abc', undefined, {
+        embed: { credentialless: true },
+      });
       expect(html).toContain('credentialless');
     });
 

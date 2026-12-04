@@ -3,11 +3,20 @@ import type { DOMElement } from '../../../conversion/adapters/types';
 import { escapeHtml } from '../../../conversion/html/config';
 
 /**
+ * Characters KaTeX takes after a backslash as a one-character command: `\\` (line break,
+ * so `\\&` in `aligned` is fine), spacing (`\,` `\:` `\;` `\!` `\>`), escapes
+ * (`\{` `\}` `\&` `\%` `\$` `\#` `\_`), `\|` and accents. Whitespace (`\ `) is checked apart.
+ */
+const CONTROL_SYMBOLS = new Set([...'\\{}[],;:!>|&%$#_^~\'"=.`/']);
+
+const isLetter = (char: string | undefined): boolean => char !== undefined && /[a-zA-Z]/.test(char);
+
+/**
  * Basic LaTeX validation patterns
  *
  * Checks for:
- * - Balanced braces
- * - Valid command structure
+ * - Valid command structure: `\word` or a one-character command; not a lone backslash
+ * - Balanced braces and brackets; escaped ones (`\{`, `\]`) are not counted
  */
 function isValidLatex(value: string): boolean {
   // Empty string is not valid
@@ -15,32 +24,30 @@ function isValidLatex(value: string): boolean {
     return false;
   }
 
-  // Check balanced braces
   let braceCount = 0;
-  for (const char of value) {
+  let bracketCount = 0;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (char === '\\') {
+      const next = value[i + 1];
+      if (next === undefined) return false;
+      if (isLetter(next)) {
+        while (isLetter(value[i + 1])) i++;
+      } else if (CONTROL_SYMBOLS.has(next) || /\s/.test(next)) {
+        i++;
+      } else {
+        return false;
+      }
+      continue;
+    }
     if (char === '{') braceCount++;
     if (char === '}') braceCount--;
-    if (braceCount < 0) return false; // More closing than opening
-  }
-  if (braceCount !== 0) return false; // Unbalanced
-
-  // Check balanced brackets
-  let bracketCount = 0;
-  for (const char of value) {
     if (char === '[') bracketCount++;
     if (char === ']') bracketCount--;
-    if (bracketCount < 0) return false;
+    // More closing than opening
+    if (braceCount < 0 || bracketCount < 0) return false;
   }
-  if (bracketCount !== 0) return false;
-
-  // Check for invalid command patterns
-  // Commands should be \word not just backslash
-  const invalidCommand = /\\(?![a-zA-Z]|\\|{|}|\[|\]|\s|,|;|!|\^|_)/;
-  if (invalidCommand.test(value)) {
-    return false;
-  }
-
-  return true;
+  return braceCount === 0 && bracketCount === 0;
 }
 
 /**
