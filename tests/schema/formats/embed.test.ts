@@ -4,6 +4,7 @@ import {
   diagramFormat,
   dividerFormat,
   drawioFormat,
+  findLatexError,
   footnoteRefFormat,
   formulaFormat,
   imageFormat,
@@ -165,6 +166,30 @@ describe('Embed Formats', () => {
       expect(formulaFormat.validate!('a\\')).toBe(false);
       expect(formulaFormat.validate!('\\1')).toBe(false);
       expect(formulaFormat.validate!('a\\@b')).toBe(false);
+    });
+  });
+
+  describe('findLatexError', () => {
+    it('should find nothing in a valid formula', () => {
+      expect(findLatexError('\\frac{1}{2}')).toBeNull();
+      expect(findLatexError('\\left\\{ x \\right.')).toBeNull();
+    });
+
+    it('should point at the place of the error', () => {
+      expect(findLatexError('a\\')).toEqual({ reason: 'backslash', at: 1, length: 1 });
+      expect(findLatexError('x + \\1')).toEqual({ reason: 'command', at: 4, length: 2 });
+      expect(findLatexError('a}b{')).toEqual({ reason: 'close', at: 1, length: 1 });
+      expect(findLatexError('extra]')).toEqual({ reason: 'close', at: 5, length: 1 });
+      expect(findLatexError('\\frac{a}{b')).toEqual({ reason: 'open', at: 8, length: 1 });
+      expect(findLatexError('{{{}')).toEqual({ reason: 'open', at: 1, length: 1 });
+      expect(findLatexError('{a} [b')).toEqual({ reason: 'open', at: 4, length: 1 });
+      expect(findLatexError('   ')).toEqual({ reason: 'empty', at: 0, length: 3 });
+    });
+
+    it('should agree with validate', () => {
+      for (const latex of ['E = mc^2', '{unclosed', 'extra}', '{{{}', '', 'a\\\\&b', '\\1']) {
+        expect(findLatexError(latex) === null).toBe(formulaFormat.validate!(latex));
+      }
     });
   });
 

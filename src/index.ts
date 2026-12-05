@@ -145,13 +145,14 @@ export {
   blockFormat,
   codeWidgetFormat,
   dividerFormat,
+  findLatexError,
   footnoteRefFormat,
   formulaFormat,
   imageFormat,
   softBreakFormat,
   videoFormat,
 } from './schema';
-export type { AlignType, BlockBoxFloat, ListType, TableColAlignType } from './schema';
+export type { AlignType, BlockBoxFloat, LatexError, ListType, TableColAlignType } from './schema';
 
 // Color utilities
 export { getNamedColors, isValidColor, isValidHexColor, toHexColor } from './schema';

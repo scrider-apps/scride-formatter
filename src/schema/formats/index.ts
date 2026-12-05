@@ -102,9 +102,11 @@ export {
   diagramFormat,
   dividerFormat,
   drawioFormat,
+  findLatexError,
   footnoteRefFormat,
   formulaFormat,
   imageFormat,
   softBreakFormat,
   videoFormat,
 } from './embed';
+export type { LatexError } from './embed';
