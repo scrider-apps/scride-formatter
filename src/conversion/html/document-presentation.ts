@@ -26,6 +26,8 @@ export interface DocumentPresentation {
   paragraphSpacingBeforeEm?: number;
   /** First-line indent in cm on `<p>` only (lists: use listBlockIndentCm). */
   textIndentCm?: number;
+  /** Alignment of `<p>` and `<li>` without their own `align`. */
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
   /** Extra left padding on top-level `<ul>`/`<ol>` — shifts marker + text as a block. */
   listBlockIndentCm?: number;
   /** Top-level list shift. See {@link ScriderDocumentMetadata.listLeftIndent}. */
@@ -43,6 +45,7 @@ export interface ResolvedDocumentPresentation {
   paragraphSpacingAfterEm: number | undefined;
   paragraphSpacingBeforeEm: number | undefined;
   textIndentCm: number | undefined;
+  textAlign: 'center' | 'right' | 'justify' | undefined;
   listBlockIndentCm: number | undefined;
   listLeftIndent: 'text' | 'marker' | undefined;
   listIntervalIndent: '1em' | '1.5em' | undefined;
@@ -80,6 +83,12 @@ export function resolveDocumentPresentation(
     typeof presentation.textIndentCm === 'number' && presentation.textIndentCm > 0
       ? presentation.textIndentCm
       : undefined;
+  const textAlign =
+    presentation.textAlign === 'center' ||
+    presentation.textAlign === 'right' ||
+    presentation.textAlign === 'justify'
+      ? presentation.textAlign
+      : undefined;
   const listBlockIndentCm =
     typeof presentation.listBlockIndentCm === 'number' && presentation.listBlockIndentCm > 0
       ? presentation.listBlockIndentCm
@@ -112,6 +121,7 @@ export function resolveDocumentPresentation(
     paragraphSpacingAfterEm === undefined &&
     paragraphSpacingBeforeEm === undefined &&
     textIndentCm === undefined &&
+    textAlign === undefined &&
     listBlockIndentCm === undefined &&
     listLeftIndent === undefined &&
     listIntervalIndent === undefined &&
@@ -126,6 +136,7 @@ export function resolveDocumentPresentation(
     paragraphSpacingAfterEm,
     paragraphSpacingBeforeEm,
     textIndentCm,
+    textAlign,
     listBlockIndentCm,
     listLeftIndent,
     listIntervalIndent,
@@ -160,6 +171,14 @@ export function documentMetadataToPresentation(
   }
   if (typeof metadata.textIndentCm === 'number') {
     presentation.textIndentCm = metadata.textIndentCm;
+  }
+  if (
+    metadata.textAlign === 'left' ||
+    metadata.textAlign === 'center' ||
+    metadata.textAlign === 'right' ||
+    metadata.textAlign === 'justify'
+  ) {
+    presentation.textAlign = metadata.textAlign;
   }
   if (typeof metadata.listBlockIndentCm === 'number') {
     presentation.listBlockIndentCm = metadata.listBlockIndentCm;
@@ -218,6 +237,27 @@ export function documentFontStyleParts(
 
 /** Block tags that receive document first-line indent. */
 const TEXT_INDENT_TAGS = new Set(['p']);
+
+/** Block tags that receive the document text alignment. */
+const TEXT_ALIGN_TAGS = new Set(['p', 'li']);
+
+/**
+ * `text-align` of a block: its own `align`, else the document alignment.
+ * An own `align: 'left'` is written too: it overrides a document alignment, and an
+ * editor that paints the document alignment by CSS needs it on the element.
+ */
+export function blockTextAlignStyleParts(
+  tag: string,
+  blockAttributes: AttributeMap | undefined,
+  resolved: ResolvedDocumentPresentation | undefined,
+): string[] {
+  const own = blockAttributes?.align;
+  const documentAlign = resolved?.textAlign;
+  if (typeof own === 'string' && own) return [`text-align: ${own}`];
+  return documentAlign !== undefined && TEXT_ALIGN_TAGS.has(tag)
+    ? [`text-align: ${documentAlign}`]
+    : [];
+}
 
 /** One tab. `marker` shifts the whole list by this; `text` is this minus the 1.5em gutter. */
 const LIST_LEFT_TAB = '2em';

@@ -501,10 +501,10 @@ describe('deltaToHtml', () => {
       expect(deltaToHtml(delta)).toBe('<p style="text-align: justify">Justified</p>');
     });
 
-    it('skips left alignment (default)', () => {
+    it('writes an explicit left alignment: it overrides the document textAlign', () => {
       const delta = new Delta().insert('Left\n', { align: 'left' });
 
-      expect(deltaToHtml(delta)).toBe('<p>Left</p>');
+      expect(deltaToHtml(delta)).toBe('<p style="text-align: left">Left</p>');
     });
   });
 

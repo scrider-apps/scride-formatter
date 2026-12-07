@@ -27,6 +27,7 @@ import {
 import { slugifyWithDedup } from '../utils/slugify';
 import {
   blockPresentationStyleParts,
+  blockTextAlignStyleParts,
   documentFontStyleParts,
   documentMetadataToPresentation,
   documentPresentationListWrapperStyleParts,
@@ -1416,14 +1417,10 @@ function getBlockStyleAttribute(
     ...blockPresentationStyleParts(tag, attributes, resolvedDocumentPresentation),
     ...headingPolicyStyleParts(tag, attributes, resolvedHeadingPolicy),
     ...extraStyles,
+    ...blockTextAlignStyleParts(tag, attributes, resolvedDocumentPresentation),
   ];
 
   if (attributes) {
-    const alignVal = attributes.align;
-    if (alignVal && typeof alignVal === 'string' && alignVal !== 'left') {
-      styles.push(`text-align: ${alignVal}`);
-    }
-
     if (attributes.indent && typeof attributes.indent === 'number') {
       // Skip indent for lists (handled by nesting)
       if (!attributes.list) {

@@ -34,6 +34,12 @@ export interface ScriderDocumentMetadata {
   paragraphSpacingAfterEm?: number;
   /** First-line indent in cm on `<p>` (lists use {@link listBlockIndentCm}). */
   textIndentCm?: number;
+  /**
+   * Alignment of paragraphs and list items. A block `align` wins; with a document
+   * alignment other than left, a block `align: 'left'` is kept as an override.
+   * Headings follow {@link headingAlign}. Omitted = left. Since 1.31.0.
+   */
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
   /** Extra left indent in cm on top-level `<ul>`/`<ol>` (shifts marker + text). */
   listBlockIndentCm?: number;
   /**

@@ -9,8 +9,7 @@ import type { ScriderDocumentMetadata } from '../../src/schema/document-metadata
 const paragraphs = (): Delta =>
   new Delta().insert('Line one').insert('\n').insert('Line two').insert('\n');
 
-const listDelta = (): Delta =>
-  new Delta().insert('Item').insert('\n', { list: 'bullet' });
+const listDelta = (): Delta => new Delta().insert('Item').insert('\n', { list: 'bullet' });
 
 describe('documentMetadataToPresentation', () => {
   it('maps presentation-relevant fields', () => {
@@ -188,7 +187,11 @@ describe('deltaToHtml documentMetadata', () => {
   });
 
   it('does not apply line-height to headings', () => {
-    const delta = new Delta().insert('Title').insert('\n', { header: 2 }).insert('Body').insert('\n');
+    const delta = new Delta()
+      .insert('Title')
+      .insert('\n', { header: 2 })
+      .insert('Body')
+      .insert('\n');
 
     const html = deltaToHtml(delta, { documentMetadata: { lineSpacing: 1.5 } });
 
@@ -239,7 +242,11 @@ describe('deltaToHtml documentMetadata', () => {
   });
 
   it('does not indent headings from textIndentCm alone', () => {
-    const delta = new Delta().insert('Title').insert('\n', { header: 2 }).insert('Body').insert('\n');
+    const delta = new Delta()
+      .insert('Title')
+      .insert('\n', { header: 2 })
+      .insert('Body')
+      .insert('\n');
 
     const html = deltaToHtml(delta, { documentMetadata: { textIndentCm: 1.25 } });
 
@@ -247,8 +254,37 @@ describe('deltaToHtml documentMetadata', () => {
     expect(html).not.toMatch(/<h2[^>]*text-indent/);
   });
 
+  it('aligns paragraphs and list items by textAlign; a block align wins, left too', () => {
+    const delta = new Delta()
+      .insert('Title')
+      .insert('\n', { header: 2 })
+      .insert('Body')
+      .insert('\n')
+      .insert('Item')
+      .insert('\n', { list: 'bullet' })
+      .insert('Left')
+      .insert('\n', { align: 'left' })
+      .insert('Center')
+      .insert('\n', { align: 'center' });
+
+    const html = deltaToHtml(delta, { documentMetadata: { textAlign: 'justify' } });
+
+    expect(html).not.toMatch(/<h2[^>]*text-align/);
+    expect(html).toMatch(/<p[^>]*text-align: justify[^>]*>Body/);
+    expect(html).toMatch(/<li[^>]*text-align: justify[^>]*>Item/);
+    expect(html).toMatch(/<p[^>]*text-align: left[^>]*>Left/);
+    expect(html).toMatch(/<p[^>]*text-align: center[^>]*>Center/);
+
+    const plain = deltaToHtml(new Delta().insert('Body').insert('\n'));
+    expect(plain).not.toContain('text-align');
+  });
+
   it('indents headings when headingTextIndent is on', () => {
-    const delta = new Delta().insert('Title').insert('\n', { header: 2 }).insert('Body').insert('\n');
+    const delta = new Delta()
+      .insert('Title')
+      .insert('\n', { header: 2 })
+      .insert('Body')
+      .insert('\n');
 
     const html = deltaToHtml(delta, {
       documentMetadata: { textIndentCm: 1.25, headingTextIndent: true },

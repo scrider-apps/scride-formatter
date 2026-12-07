@@ -31,6 +31,7 @@ export {
   normalizeDocumentFontSize,
   documentPresentationStyleParts,
   blockPresentationStyleParts,
+  blockTextAlignStyleParts,
   type ResolvedDocumentPresentation,
 } from './document-presentation';
 export {

@@ -63,6 +63,7 @@ export {
   normalizeDocumentFontSize,
   documentPresentationStyleParts,
   blockPresentationStyleParts,
+  blockTextAlignStyleParts,
   SCRIDER_LINE_HEIGHT_KEY,
   SCRIDER_MARGIN_AFTER_KEY,
   SCRIDER_MARGIN_BEFORE_KEY,
