@@ -412,6 +412,30 @@ This is a **bold** paragraph.
       expect(mathLineOp).toBeDefined();
     });
 
+    it('reads \\[24\\] as the text [24], not a formula', async () => {
+      const delta = await markdownToDelta('See \\[24\\] and \\[Smith, 2020\\].\n');
+      expect(delta.ops).toEqual([{ insert: 'See [24] and [Smith, 2020].\n' }]);
+    });
+
+    it('reads \\[24\\] in a table cell as text', async () => {
+      const delta = await markdownToDelta('| A | B |\n| --- | --- |\n| Loke \\[24\\] | x |\n');
+      expect(delta.ops).toContainEqual({ insert: 'Loke [24]' });
+    });
+
+    it('keeps \\[ x^2 \\] on one line a formula', async () => {
+      const delta = await markdownToDelta('Area \\[ x^2 \\] here.\n');
+      expect(JSON.stringify(delta.ops)).toContain('x^2');
+      expect(JSON.stringify(delta.ops)).not.toContain('\\\\[');
+    });
+
+    it('leaves LaTeX delimiters in code as written', async () => {
+      const delta = await markdownToDelta('Use `\\(x\\)` and `\\[a\\]`.\n\n```\n\\[x^2\\]\n```\n');
+      expect(delta.ops).toContainEqual({ insert: '\\(x\\)', attributes: { code: true } });
+      expect(delta.ops).toContainEqual({ insert: '\\[a\\]', attributes: { code: true } });
+      expect(JSON.stringify(delta.ops)).toContain('\\\\[x^2\\\\]');
+      expect(JSON.stringify(delta.ops)).not.toContain('formula');
+    });
+
     it('roundtrip: LaTeX delimiters → Delta → dollar syntax', async () => {
       const md = 'The formula \\( e^{x} \\) is special.\n';
       const delta = await markdownToDelta(md);

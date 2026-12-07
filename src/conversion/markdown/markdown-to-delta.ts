@@ -227,6 +227,23 @@ export async function preloadRemark(): Promise<boolean> {
 }
 
 /**
+ * A fenced block, a code span (it does not cross a blank line), `\\`, `\(…\)` (group 3),
+ * `\[…\]` (group 4). Only the last two start with a backslash and are not `\\`.
+ */
+const LATEX_DELIMITERS_RE =
+  /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$|(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\2|\\\\|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/gm;
+
+/**
+ * `\[…\]` content that reads as LaTeX: a command, `^`, `_`, `=`, braces, or several lines.
+ * Markdown writes a literal bracket as `\[`, so `\[24\]` is the text `[24]`, not a formula.
+ */
+function looksLikeDisplayMath(content: string): boolean {
+  if (content.includes('\n')) return true;
+  const bare = content.replace(/\\[\\`*_[\]<>#|~$]/g, '');
+  return /\\[a-zA-Z]+|[\^_={}]/.test(bare);
+}
+
+/**
  * Preprocess markdown before parsing:
  * - Convert LaTeX math delimiters \(...\) → $...$ and \[...\] → $$...$$
  * - When mathBlock=true, promote standalone $...$ (entire line) to $$...$$ display math
@@ -240,11 +257,16 @@ export async function preloadRemark(): Promise<boolean> {
  * The sentinel is detected in processInlineHtml() which calls pushNewline().
  */
 function preprocessMarkdown(markdown: string, mathBlock: boolean): string {
-  // Convert \(...\) → $...$ (inline math, single line)
-  markdown = markdown.replace(/\\\((.+?)\\\)/g, (_match, content: string) => `$${content}$`);
-
-  // Convert \[...\] → $$...$$ (display math, may span multiple lines)
-  markdown = markdown.replace(/\\\[([\s\S]+?)\\\]/g, (_match, content: string) => `$$${content}$$`);
+  // \(...\) → $...$ (inline math, single line); \[...\] → $$...$$ (display math, may span lines)
+  // when it reads as LaTeX. Code and an escaped backslash (`\\[`) are left as written.
+  markdown = markdown.replace(
+    LATEX_DELIMITERS_RE,
+    (match, _fence, _span, inline: string | undefined, display: string | undefined) => {
+      if (!match.startsWith('\\') || match === '\\\\') return match;
+      if (inline !== undefined) return `$${inline}$`;
+      return display !== undefined && looksLikeDisplayMath(display) ? `$$${display}$$` : match;
+    },
+  );
 
   // When mathBlock=true, promote standalone $...$ to $$\n...\n$$ (display math)
   // A line containing ONLY a single $...$ formula → display math block
