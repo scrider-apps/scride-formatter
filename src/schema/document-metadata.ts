@@ -88,6 +88,12 @@ export interface ScriderDocumentMetadata {
    */
   defaultFontSize?: string;
   /**
+   * Page layout preset id (`normal` | `narrow` | `moderate` | `wide`): page margins of the
+   * editor content and of Word / PDF export. Omitted = the editor's own padding and the
+   * exporter's default page. The editor owns the preset table.
+   */
+  pageLayout?: string;
+  /**
    * Simple / view table chrome (borders, header shade, zebra). Same shape as
    * `DeltaToHtmlOptions.tablePresentation`. Persisted with the document so export
    * matches Settings without a separate channel.
