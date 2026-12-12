@@ -1376,6 +1376,16 @@ function renderListItem(
 }
 
 /**
+ * Heading number flag on `h1`–`h6`. The digits are not written here.
+ */
+function headerNumberedAttr(tag: string, attributes: AttributeMap | undefined): string {
+  if (!/^h[1-6]$/.test(tag)) return '';
+  const value = attributes?.['header-numbered'];
+  if (value !== true && value !== false) return '';
+  return ` data-header-numbered="${value ? 'true' : 'false'}"`;
+}
+
+/**
  * Render a block element
  */
 function renderBlock(
@@ -1388,6 +1398,7 @@ function renderBlock(
   resolvedHeadingPolicy?: ResolvedHeadingPolicy,
 ): string {
   const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
+  const numberedAttr = headerNumberedAttr(tag, attributes);
   const quizAttr = quizMarkerAttrs(attributes);
   const box = plateBoxMarkup(attributes);
   const styleAttr = getBlockStyleAttribute(
@@ -1399,7 +1410,7 @@ function renderBlock(
   );
   // Use <br> for empty paragraphs so they have height in browser
   const innerContent = content || '<br>';
-  const html = `<${tag}${idAttr}${quizAttr}${box.markers}${styleAttr}>${innerContent}</${tag}>`;
+  const html = `<${tag}${idAttr}${numberedAttr}${quizAttr}${box.markers}${styleAttr}>${innerContent}</${tag}>`;
   return pretty ? html + '\n' : html;
 }
 

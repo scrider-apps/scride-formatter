@@ -83,6 +83,7 @@ export {
   parseBlockBoxLength,
   headerFormat,
   headerIdFormat,
+  headerNumberedFormat,
   indentFormat,
   listFormat,
   tableRowFormat,

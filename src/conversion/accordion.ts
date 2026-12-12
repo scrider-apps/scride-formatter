@@ -34,6 +34,7 @@ export const ACCORDION_LANG_ATTR = 'accordion-lang';
 export const ACCORDION_EXCLUSIVE_BLOCK_ATTRS: readonly string[] = [
   'header',
   'header-id',
+  'header-numbered',
   'list',
   'blockquote',
   'code-block',

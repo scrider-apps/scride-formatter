@@ -72,6 +72,7 @@ import {
   soundboxWidthFormat,
   headerFormat,
   headerIdFormat,
+  headerNumberedFormat,
   indentFormat,
   listFormat,
   tableRowFormat,
@@ -127,6 +128,7 @@ export const defaultInlineFormats: Format[] = [
 export const defaultBlockFormats: Format[] = [
   headerFormat,
   headerIdFormat,
+  headerNumberedFormat,
   blockquoteFormat,
   codeBlockFormat,
   codeBlockWidthFormat,

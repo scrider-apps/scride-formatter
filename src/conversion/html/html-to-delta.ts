@@ -565,6 +565,10 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
           currentBlockAttributes['header-id'] = id;
         }
       }
+      const numbered = element.getAttribute('data-header-numbered');
+      if (numbered === 'true' || numbered === 'false') {
+        currentBlockAttributes['header-numbered'] = numbered === 'true';
+      }
     }
 
     processChildren(element);

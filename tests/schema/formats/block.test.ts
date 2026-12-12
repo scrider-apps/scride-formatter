@@ -5,6 +5,7 @@ import {
   blockquoteFormat,
   codeBlockFormat,
   headerFormat,
+  headerNumberedFormat,
   indentFormat,
   listFormat,
   tableRowFormat,
@@ -32,6 +33,19 @@ describe('Block Formats', () => {
       expect(headerFormat.validate!(0)).toBe(false);
       expect(headerFormat.validate!(7)).toBe(false);
       expect(headerFormat.validate!(1.5)).toBe(false);
+    });
+  });
+
+  describe('headerNumberedFormat', () => {
+    it('should have correct name and scope', () => {
+      expect(headerNumberedFormat.name).toBe('header-numbered');
+      expect(headerNumberedFormat.scope).toBe('block');
+    });
+
+    it('should keep both true and false', () => {
+      expect(headerNumberedFormat.validate!(true)).toBe(true);
+      expect(headerNumberedFormat.validate!(false)).toBe(true);
+      expect(headerNumberedFormat.validate!('true' as unknown as boolean)).toBe(false);
     });
   });
 

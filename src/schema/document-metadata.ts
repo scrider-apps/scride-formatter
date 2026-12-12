@@ -3,8 +3,9 @@
  *
  * Concrete schema for the opaque `scrider-metadata` sibling field defined in
  * `@scrider/delta` (`ScriderDocument`). It carries document-wide defaults ONCE
- * (line spacing, paragraph spacing, indent, heading policy, fonts, table
- * presentation) instead of duplicating them as block attributes on every `\n`.
+ * (line spacing, paragraph spacing, indent, heading policy, heading numbers,
+ * fonts, table presentation) instead of duplicating them as block attributes
+ * on every `\n`.
  *
  * Layering:
  * - `@scrider/delta` treats the value as opaque `Record<string, unknown>` — it
@@ -99,6 +100,12 @@ export interface ScriderDocumentMetadata {
    * exporter's default page. The editor owns the preset table.
    */
   pageLayout?: string;
+  /**
+   * Which heading levels number themselves. `h1` — H1 only, `h1+h2` — H1 and H2,
+   * `h1+h2+h3` — H1–H3. Omitted — no level numbers itself. Digits are not stored:
+   * a heading opts in or out with the block attribute `header-numbered`. Since 1.32.0.
+   */
+  numberedHeaders?: 'h1' | 'h1+h2' | 'h1+h2+h3';
   /**
    * Simple / view table chrome (borders, header shade, zebra). Same shape as
    * `DeltaToHtmlOptions.tablePresentation`. Persisted with the document so export

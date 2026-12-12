@@ -503,6 +503,7 @@ function astToDelta(
 
   // Heading ID extraction: parse {#custom-id} from heading text
   const HEADING_ID_RE = /\s*\{#([\w-]+)\}\s*$/;
+  const HEADING_NUMBERED_RE = /\s*\{header-numbered="(true|false)"\}\s*$/;
 
   /**
    * Extract custom heading id from `{#id}` suffix in heading text.
@@ -524,6 +525,24 @@ function astToDelta(
     lastChild.value = lastChild.value.replace(HEADING_ID_RE, '');
 
     return match[1]!;
+  }
+
+  /**
+   * Extract `{header-numbered="true|false"}` from heading text.
+   * Mutates the last text child to strip the suffix. The number itself stays text.
+   */
+  function extractHeaderNumbered(heading: MdastNode): boolean | null {
+    const children = heading.children;
+    if (!children || children.length === 0) return null;
+
+    const lastChild = children[children.length - 1];
+    if (!lastChild || lastChild.type !== 'text' || !lastChild.value) return null;
+
+    const match = lastChild.value.match(HEADING_NUMBERED_RE);
+    if (!match) return null;
+
+    lastChild.value = lastChild.value.replace(HEADING_NUMBERED_RE, '');
+    return match[1] === 'true';
   }
 
   // Alert type detection: check if blockquote starts with [!TYPE]
@@ -625,8 +644,12 @@ function astToDelta(
 
       case 'heading': {
         const headerId = extractHeadingId(node);
+        const headerNumbered = extractHeaderNumbered(node);
         processChildren(node, {});
         const headerAttrs: Record<string, unknown> = { header: node.depth ?? 1 };
+        if (headerNumbered !== null) {
+          headerAttrs['header-numbered'] = headerNumbered;
+        }
         if (headerId) {
           headerAttrs['header-id'] = headerId;
         }

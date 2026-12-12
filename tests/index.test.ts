@@ -42,13 +42,15 @@ describe('Public API exports (@scrider/formatter)', () => {
     const registry = createDefaultRegistry();
     expect(registry.has('bold')).toBe(true);
     expect(registry.has('header')).toBe(true);
+    expect(registry.has('header-numbered')).toBe(true);
     expect(registry.has('image')).toBe(true);
   });
 
   it('exports defaultFormats', () => {
     expect(defaultFormats).toBeDefined();
     expect(Array.isArray(defaultFormats)).toBe(true);
-    expect(defaultFormats.length).toBe(80); // 14 inline + 57 block (incl. accordion ×6, code-block ×4, quiz ×10, dialog ×10, voice ×9, soundbox ×8) + 9 embed (incl. softBreak, codeWidget, audio)
+    expect(defaultFormats.length).toBe(81); // 14 inline + 58 block (incl. header-numbered, accordion ×6, code-block ×4, quiz ×10, dialog ×10, voice ×9, soundbox ×8) + 9 embed (incl. softBreak, codeWidget, audio)
+    expect(defaultFormats.some((format) => format.name === 'header-numbered')).toBe(true);
   });
 
   it('exports individual formats', () => {

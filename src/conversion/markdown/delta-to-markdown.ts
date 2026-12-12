@@ -1279,7 +1279,12 @@ function renderBlockFormat(
     const prefixFn = BLOCK_FORMAT_PREFIX.header;
     if (typeof prefixFn === 'function') {
       let line = prefixFn(header) + content;
-      // Append custom header-id if present
+      // The flag rides as an attribute. The digits are painted later, not stored.
+      const headerNumbered = attributes['header-numbered'];
+      if (headerNumbered === true || headerNumbered === false) {
+        line += ` {header-numbered="${headerNumbered ? 'true' : 'false'}"}`;
+      }
+      // Append custom header-id if present. It stays last so `{#id}` still matches.
       const headerId = attributes['header-id'];
       if (typeof headerId === 'string' && headerId.length > 0) {
         line += ` {#${headerId}}`;
