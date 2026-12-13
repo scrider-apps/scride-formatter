@@ -109,6 +109,17 @@ export interface ScriderDocumentMetadata {
    */
   pageLayout?: string;
   /**
+   * Editor opens this document as the Academic sheet. Omitted — the ribbon.
+   * Breaks are measured on screen and are not stored. Since 1.33.0.
+   */
+  academicView?: boolean;
+  /**
+   * On the Academic sheet, copy the table header onto each following page.
+   * Omitted — the header stays at the start of the table. Ignored without
+   * {@link academicView}. Since 1.33.0.
+   */
+  repeatTableHeader?: boolean;
+  /**
    * Which heading levels number themselves. `h1` — H1 only, `h1+h2` — H1 and H2,
    * `h1+h2+h3` — H1–H3. Omitted — no level numbers itself. Digits are not stored:
    * a heading opts in or out with the block attribute `header-numbered`. Since 1.32.0.
