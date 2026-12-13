@@ -44,6 +44,14 @@ export interface ScriderDocumentMetadata {
   /** Extra left indent in cm on top-level `<ul>`/`<ol>` (shifts marker + text). */
   listBlockIndentCm?: number;
   /**
+   * Ordered lists put the number in the first line and shift that line by
+   * {@link textIndentCm}. One item opts out with the block attribute
+   * `scrider-text-indent` set to `0`. Omitted — ordinary lists, and
+   * {@link listBlockIndentCm} shifts the whole list. Bullets stay ordinary.
+   * Since 1.33.0.
+   */
+  listFirstLine?: boolean;
+  /**
    * Top-level list shift, in em of the document size. `text` puts the body on
    * one 2em tab (markers hang in the gutter, 2em − 1.5em). `marker` shifts the
    * whole list by one 2em tab. Omitted = no extra left indent.
