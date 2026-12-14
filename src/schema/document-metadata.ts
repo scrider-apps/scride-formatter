@@ -33,6 +33,16 @@ export interface ScriderDocumentMetadata {
   paragraphSpacingBeforeEm?: number;
   /** Space after plain paragraphs in em, e.g. `0.5`. */
   paragraphSpacingAfterEm?: number;
+  /**
+   * Space before plain paragraphs in pt. A document uses either the em pair or
+   * the pt pair. When any em field is set, these are ignored. Since 1.34.0.
+   */
+  paragraphSpacingBeforePt?: number;
+  /**
+   * Space after plain paragraphs in pt. Ignored when any em spacing field is set.
+   * Since 1.34.0.
+   */
+  paragraphSpacingAfterPt?: number;
   /** First-line indent in cm on `<p>` (lists use {@link listBlockIndentCm}). */
   textIndentCm?: number;
   /**

@@ -87,6 +87,39 @@ describe('deltaToHtml documentMetadata', () => {
     expect(html).toMatch(/text-indent:1\.25cm/);
   });
 
+  it('maps paragraph spacing in pt and projects it as pt', () => {
+    const metadata: ScriderDocumentMetadata = {
+      paragraphSpacingBeforePt: 0,
+      paragraphSpacingAfterPt: 8,
+    };
+
+    expect(documentMetadataToPresentation(metadata)).toEqual({
+      paragraphSpacingBeforePt: 0,
+      paragraphSpacingAfterPt: 8,
+    });
+
+    const html = deltaToHtml(paragraphs(), { documentMetadata: metadata });
+    expect(html).toMatch(/margin-top:0pt/);
+    expect(html).toMatch(/margin-bottom:8pt/);
+  });
+
+  it('keeps em when pt is stored beside it', () => {
+    const metadata: ScriderDocumentMetadata = {
+      paragraphSpacingBeforeEm: 0.25,
+      paragraphSpacingAfterPt: 8,
+    };
+
+    expect(documentMetadataToPresentation(metadata)).toEqual({
+      paragraphSpacingBeforeEm: 0.25,
+      paragraphSpacingAfterPt: 8,
+    });
+
+    const html = deltaToHtml(paragraphs(), { documentMetadata: metadata });
+    expect(html).toMatch(/margin-top:0\.25em/);
+    expect(html).not.toMatch(/8pt/);
+    expect(html).not.toMatch(/margin-bottom:/);
+  });
+
   it('projects document font onto text blocks; headings get the family only', () => {
     const metadata: ScriderDocumentMetadata = {
       defaultFont: 'Times New Roman',

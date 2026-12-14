@@ -24,6 +24,14 @@ export interface DocumentPresentation {
   paragraphSpacingAfterEm?: number;
   /** Space before plain paragraphs in em, e.g. 0.5 */
   paragraphSpacingBeforeEm?: number;
+  /**
+   * Space after plain paragraphs in pt. Ignored when any em spacing field is set.
+   */
+  paragraphSpacingAfterPt?: number;
+  /**
+   * Space before plain paragraphs in pt. Ignored when any em spacing field is set.
+   */
+  paragraphSpacingBeforePt?: number;
   /** First-line indent in cm on `<p>` only (lists: use listBlockIndentCm). */
   textIndentCm?: number;
   /** Alignment of `<p>` and `<li>` without their own `align`. */
@@ -44,6 +52,10 @@ export interface ResolvedDocumentPresentation {
   lineSpacing: number | undefined;
   paragraphSpacingAfterEm: number | undefined;
   paragraphSpacingBeforeEm: number | undefined;
+  /** Set only when the document has no em paragraph spacing. */
+  paragraphSpacingAfterPt: number | undefined;
+  /** Set only when the document has no em paragraph spacing. */
+  paragraphSpacingBeforePt: number | undefined;
   textIndentCm: number | undefined;
   textAlign: 'center' | 'right' | 'justify' | undefined;
   listBlockIndentCm: number | undefined;
@@ -54,6 +66,21 @@ export interface ResolvedDocumentPresentation {
 }
 
 const PT_SIZE_RE = /^\d+(\.\d+)?pt$/;
+
+function nonNegative(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/**
+ * Em is the document schema when either em field is a number ≥ 0.
+ * Pt fields are then dropped, including a side that has only pt.
+ */
+function paragraphSpacingUsesEm(presentation: DocumentPresentation): boolean {
+  return (
+    nonNegative(presentation.paragraphSpacingBeforeEm) !== undefined ||
+    nonNegative(presentation.paragraphSpacingAfterEm) !== undefined
+  );
+}
 
 /** `14pt` → `14pt`; any other unit or junk → undefined. */
 export function normalizeDocumentFontSize(value: unknown): string | undefined {
@@ -101,18 +128,19 @@ export function resolveDocumentPresentation(
     presentation.listIntervalIndent === '1em' || presentation.listIntervalIndent === '1.5em'
       ? presentation.listIntervalIndent
       : undefined;
-  const paragraphSpacingAfterEm =
-    typeof presentation.paragraphSpacingAfterEm === 'number' &&
-    Number.isFinite(presentation.paragraphSpacingAfterEm) &&
-    presentation.paragraphSpacingAfterEm >= 0
-      ? presentation.paragraphSpacingAfterEm
-      : undefined;
-  const paragraphSpacingBeforeEm =
-    typeof presentation.paragraphSpacingBeforeEm === 'number' &&
-    Number.isFinite(presentation.paragraphSpacingBeforeEm) &&
-    presentation.paragraphSpacingBeforeEm >= 0
-      ? presentation.paragraphSpacingBeforeEm
-      : undefined;
+  const usesEm = paragraphSpacingUsesEm(presentation);
+  const paragraphSpacingAfterEm = usesEm
+    ? nonNegative(presentation.paragraphSpacingAfterEm)
+    : undefined;
+  const paragraphSpacingBeforeEm = usesEm
+    ? nonNegative(presentation.paragraphSpacingBeforeEm)
+    : undefined;
+  const paragraphSpacingAfterPt = usesEm
+    ? undefined
+    : nonNegative(presentation.paragraphSpacingAfterPt);
+  const paragraphSpacingBeforePt = usesEm
+    ? undefined
+    : nonNegative(presentation.paragraphSpacingBeforePt);
   const fontFamily = normalizeDocumentFontFamily(presentation.fontFamily);
   const fontSize = normalizeDocumentFontSize(presentation.fontSize);
 
@@ -120,6 +148,8 @@ export function resolveDocumentPresentation(
     lineSpacing === undefined &&
     paragraphSpacingAfterEm === undefined &&
     paragraphSpacingBeforeEm === undefined &&
+    paragraphSpacingAfterPt === undefined &&
+    paragraphSpacingBeforePt === undefined &&
     textIndentCm === undefined &&
     textAlign === undefined &&
     listBlockIndentCm === undefined &&
@@ -135,6 +165,8 @@ export function resolveDocumentPresentation(
     lineSpacing,
     paragraphSpacingAfterEm,
     paragraphSpacingBeforeEm,
+    paragraphSpacingAfterPt,
+    paragraphSpacingBeforePt,
     textIndentCm,
     textAlign,
     listBlockIndentCm,
@@ -149,7 +181,9 @@ export function resolveDocumentPresentation(
  * Project {@link ScriderDocumentMetadata} onto an HTML {@link DocumentPresentation}
  * (export / clipboard inline CSS for paragraphs/lists).
  *
- * Maps line/paragraph spacing, indent and document font. Heading policy is projected
+ * Maps line/paragraph spacing, indent and document font. Both em and pt spacing
+ * fields are copied; {@link resolveDocumentPresentation} keeps em when both are set.
+ * Heading policy is projected
  * separately via {@link resolveHeadingPolicy} / {@link headingPolicyStyleParts}
  * onto `h1`–`h6`. `tablePresentation` is read from metadata in `deltaToHtml`
  * when the explicit option is omitted. Returns `undefined` when nothing maps.
@@ -168,6 +202,12 @@ export function documentMetadataToPresentation(
   }
   if (typeof metadata.paragraphSpacingAfterEm === 'number') {
     presentation.paragraphSpacingAfterEm = metadata.paragraphSpacingAfterEm;
+  }
+  if (typeof metadata.paragraphSpacingBeforePt === 'number') {
+    presentation.paragraphSpacingBeforePt = metadata.paragraphSpacingBeforePt;
+  }
+  if (typeof metadata.paragraphSpacingAfterPt === 'number') {
+    presentation.paragraphSpacingAfterPt = metadata.paragraphSpacingAfterPt;
   }
   if (typeof metadata.textIndentCm === 'number') {
     presentation.textIndentCm = metadata.textIndentCm;

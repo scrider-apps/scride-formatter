@@ -131,17 +131,33 @@ export const parseScriderMarginAfterEm = parseScriderMarginEm;
 /** Same parser as {@link parseScriderMarginEm} for margin-before values. */
 export const parseScriderMarginBeforeEm = parseScriderMarginEm;
 
-function resolveParagraphMarginEm(
+interface ParagraphMargin {
+  value: number;
+  unit: 'em' | 'pt';
+}
+
+/**
+ * Block `scrider-margin-*` is always em and wins. Otherwise the document em
+ * value, then pt. Resolved presentation already drops pt when em is the schema.
+ */
+function resolveParagraphMargin(
   blockAttributes: AttributeMap | undefined,
   blockKey: string,
   documentEm: number | undefined,
-): number | undefined {
+  documentPt: number | undefined,
+): ParagraphMargin | undefined {
   const raw = blockAttributes?.[blockKey];
   if (typeof raw === 'string') {
     const fromBlock = parseScriderMarginEm(raw);
-    if (fromBlock !== undefined) return fromBlock;
+    if (fromBlock !== undefined) return { value: fromBlock, unit: 'em' };
   }
-  return documentEm;
+  if (documentEm !== undefined) return { value: documentEm, unit: 'em' };
+  if (documentPt !== undefined) return { value: documentPt, unit: 'pt' };
+  return undefined;
+}
+
+function marginCss(margin: ParagraphMargin): string {
+  return `${margin.value}${margin.unit}`;
 }
 
 /**
@@ -155,27 +171,29 @@ export function blockParagraphMarginStyleParts(
 ): string[] {
   if (!PARAGRAPH_SPACING_BLOCK_TAGS.has(tag)) return [];
 
-  const marginTop = resolveParagraphMarginEm(
+  const marginTop = resolveParagraphMargin(
     blockAttributes,
     SCRIDER_MARGIN_BEFORE_KEY,
     resolved?.paragraphSpacingBeforeEm,
+    resolved?.paragraphSpacingBeforePt,
   );
-  const marginBottom = resolveParagraphMarginEm(
+  const marginBottom = resolveParagraphMargin(
     blockAttributes,
     SCRIDER_MARGIN_AFTER_KEY,
     resolved?.paragraphSpacingAfterEm,
+    resolved?.paragraphSpacingAfterPt,
   );
 
   if (marginTop === undefined && marginBottom === undefined) return [];
 
   const parts: string[] = [];
   if (marginTop !== undefined) {
-    parts.push(`margin-top:${marginTop}em`);
+    parts.push(`margin-top:${marginCss(marginTop)}`);
   } else if (marginBottom !== undefined) {
     parts.push('margin-top:0');
   }
   if (marginBottom !== undefined) {
-    parts.push(`margin-bottom:${marginBottom}em`);
+    parts.push(`margin-bottom:${marginCss(marginBottom)}`);
   }
   return parts;
 }
@@ -190,14 +208,15 @@ export function blockMarginAfterStyleParts(
 ): string[] {
   if (!PARAGRAPH_SPACING_BLOCK_TAGS.has(tag)) return [];
 
-  const marginBottom = resolveParagraphMarginEm(
+  const marginBottom = resolveParagraphMargin(
     blockAttributes,
     SCRIDER_MARGIN_AFTER_KEY,
     resolved?.paragraphSpacingAfterEm,
+    resolved?.paragraphSpacingAfterPt,
   );
   if (marginBottom === undefined) return [];
 
-  return ['margin-top:0', `margin-bottom:${marginBottom}em`];
+  return ['margin-top:0', `margin-bottom:${marginCss(marginBottom)}`];
 }
 
 /**
@@ -210,12 +229,13 @@ export function blockMarginBeforeStyleParts(
 ): string[] {
   if (!PARAGRAPH_SPACING_BLOCK_TAGS.has(tag)) return [];
 
-  const marginTop = resolveParagraphMarginEm(
+  const marginTop = resolveParagraphMargin(
     blockAttributes,
     SCRIDER_MARGIN_BEFORE_KEY,
     resolved?.paragraphSpacingBeforeEm,
+    resolved?.paragraphSpacingBeforePt,
   );
   if (marginTop === undefined) return [];
 
-  return [`margin-top:${marginTop}em`];
+  return [`margin-top:${marginCss(marginTop)}`];
 }

@@ -153,6 +153,20 @@ describe('deltaToHtml scrider-margin-after', () => {
     expect(html).toMatch(/margin-bottom:0\.5em/);
   });
 
+  it('uses paragraphSpacingAfterPt when the document has no em spacing', () => {
+    const delta = new Delta().insert('Body').insert('\n');
+    const html = deltaToHtml(delta, { documentPresentation: { paragraphSpacingAfterPt: 8 } });
+    expect(html).toMatch(/margin-bottom:8pt/);
+    expect(html).toMatch(/margin-top:0/);
+  });
+
+  it('block attr in em overrides document paragraphSpacingAfterPt', () => {
+    const delta = new Delta().insert('Body').insert('\n', { [SCRIDER_MARGIN_AFTER_KEY]: '1em' });
+    const html = deltaToHtml(delta, { documentPresentation: { paragraphSpacingAfterPt: 8 } });
+    expect(html).toMatch(/margin-bottom:1em/);
+    expect(html).not.toMatch(/8pt/);
+  });
+
   it('does not add margin-after on list items or blockquote from documentPresentation', () => {
     const delta = new Delta()
       .insert('Item')
