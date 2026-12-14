@@ -95,10 +95,12 @@ export interface ScriderDocumentMetadata {
    */
   headingAuto?: boolean;
   /**
-   * Heading decoration preset (`none` | `scrider` | `github` | `llm` | `lage`).
-   * Editor: `data-scrider-heading-decoration`. Export: PDF/HTML vertical rhythm + rules.
+   * Heading decoration preset (`none` | `default` | `scrider` | `github` | `llm` | `lage`).
+   * `none` and an omitted value are no heading margin. `default` is `0.5em` below.
+   * Editor: `data-scrider-heading-decoration`. Export: PDF vertical rhythm.
+   * `default` since 1.35.0.
    */
-  headingDecoration?: 'none' | 'scrider' | 'github' | 'llm' | 'lage';
+  headingDecoration?: 'none' | 'default' | 'scrider' | 'github' | 'llm' | 'lage';
   /**
    * When true, `h1`–`h6` also get the document first-line indent
    * ({@link textIndentCm}). Off by default: body indent does not move headings.
