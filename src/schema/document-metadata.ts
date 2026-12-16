@@ -27,8 +27,17 @@
 import type { TablePresentation } from '../conversion/html/table-presentation';
 
 export interface ScriderDocumentMetadata {
-  /** Line spacing multiplier, e.g. `1.5`. */
+  /**
+   * Line spacing multiplier, e.g. `1.5`. A Word multiple: a share of the font's
+   * single line (ascender, descender and line gap), unless {@link lineSpacingCss}.
+   * HTML output writes it as CSS `line-height`.
+   */
   lineSpacing?: number;
+  /**
+   * {@link lineSpacing} and the block `scrider-line-height` are a share of the font
+   * size, as CSS `line-height`. Omitted — a Word multiple. Since 1.36.0.
+   */
+  lineSpacingCss?: boolean;
   /** Space before plain paragraphs in em, e.g. `0.5`. */
   paragraphSpacingBeforeEm?: number;
   /** Space after plain paragraphs in em, e.g. `0.5`. */
