@@ -176,9 +176,11 @@ describe('Simple Table', () => {
             align: 'justify',
             cellPaddingPt: [4.5, 9.75, 4.5, 9.75],
             verticalAlign: 'middle',
+            fontSizePt: 12,
           },
         },
       });
+      expect(html).toMatch(/<td style="[^"]*font-size: 12pt/);
       expect(html).toMatch(/<th style="[^"]*text-align: justify/);
       expect(html).not.toContain('text-align: center');
       expect(html).toMatch(/<td style="[^"]*padding: 4.5pt 9.75pt 4.5pt 9.75pt/);
@@ -192,6 +194,7 @@ describe('Simple Table', () => {
       });
       expect(html).toMatch(/<th style="[^"]*text-align: left/);
       expect(html).not.toMatch(/<td style="[^"]*text-align/);
+      expect(html).not.toContain('font-size');
     });
 
     it('headerShade sets background on th', () => {

@@ -19,6 +19,11 @@ export interface TableFormat {
   cellPaddingPt?: [number, number, number, number];
   /** Omitted = top. */
   verticalAlign?: 'top' | 'middle' | 'bottom';
+  /**
+   * Font size of cell text in pt, the size of the cell paragraph in Word. Omitted = the
+   * document size. Since 1.38.0.
+   */
+  fontSizePt?: number;
 }
 
 /** Optional styling when serializing Simple Tables to HTML. */
@@ -150,6 +155,9 @@ export function buildTableCellStyleAttr(params: TableCellStyleParams): string {
 
   if (textAlign && (textAlign !== 'left' || (format && cellTag === 'th'))) {
     parts.push(`text-align: ${textAlign}`);
+  }
+  if (format?.fontSizePt !== undefined) {
+    parts.push(`font-size: ${format.fontSizePt}pt`);
   }
   if (format?.lineSpacing !== undefined) {
     parts.push(`line-height: ${format.lineSpacing}`);
