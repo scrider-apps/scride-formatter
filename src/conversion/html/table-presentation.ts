@@ -6,6 +6,21 @@
 /** Column/cell horizontal alignment (GFM subset). */
 export type TableCellAlign = 'left' | 'center' | 'right';
 
+/**
+ * Cell text of every table in the document, as Word stores it on the paragraphs
+ * of a cell and on the cell. Since 1.37.0.
+ */
+export interface TableFormat {
+  /** Line spacing multiplier, read as the document `lineSpacing` (with `lineSpacingCss`). */
+  lineSpacing?: number;
+  /** Cells without `table-col-align`, header cells too. Omitted = left. */
+  align?: 'left' | 'center' | 'right' | 'justify';
+  /** Cell padding in pt: top, right, bottom, left. */
+  cellPaddingPt?: [number, number, number, number];
+  /** Omitted = top. */
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+}
+
 /** Optional styling when serializing Simple Tables to HTML. */
 export interface TablePresentation {
   /** Full 1px border on all cell sides. When true, `line` is ignored. */
@@ -27,6 +42,11 @@ export interface TablePresentation {
    * @default 'left'
    */
   defaultCellAlign?: TableCellAlign;
+  /**
+   * Cell text as in Word. When set, wins over the padding, `headerCenter` and
+   * `defaultCellAlign`. Since 1.37.0.
+   */
+  format?: TableFormat;
 }
 
 /** Default table border (HTML / clipboard / PDF host should share). */
@@ -53,6 +73,7 @@ export interface ResolvedTablePresentation {
   headerBold: boolean;
   headerCenter: boolean;
   defaultCellAlign: TableCellAlign;
+  format: TableFormat | undefined;
 }
 
 export function resolveTablePresentation(
@@ -67,6 +88,7 @@ export function resolveTablePresentation(
     headerBold: presentation?.headerBold === true,
     headerCenter: presentation?.headerCenter === true,
     defaultCellAlign: presentation?.defaultCellAlign ?? 'left',
+    format: presentation?.format,
   };
 }
 
@@ -102,8 +124,10 @@ export interface TableCellStyleParams {
 export function buildTableCellStyleAttr(params: TableCellStyleParams): string {
   const { presentation, cellTag, colAlign, headerRowCount, bodyRowIndex } = params;
   const parts: string[] = [];
+  const format = presentation.format;
 
-  parts.push(`padding: ${CELL_PADDING}`);
+  const pad = format?.cellPaddingPt;
+  parts.push(`padding: ${pad ? pad.map((pt) => `${pt}pt`).join(' ') : CELL_PADDING}`);
 
   const color = presentation.borderColor;
   if (presentation.grid) {
@@ -113,8 +137,10 @@ export function buildTableCellStyleAttr(params: TableCellStyleParams): string {
     parts.push(`border-bottom: ${width} solid ${color}`);
   }
 
-  let textAlign: TableCellAlign | undefined;
-  if (cellTag === 'th' && presentation.headerCenter) {
+  let textAlign: TableCellAlign | 'justify' | undefined;
+  if (format) {
+    textAlign = isTableCellAlign(colAlign) ? colAlign : (format.align ?? 'left');
+  } else if (cellTag === 'th' && presentation.headerCenter) {
     textAlign = 'center';
   } else if (isTableCellAlign(colAlign)) {
     textAlign = colAlign;
@@ -122,8 +148,14 @@ export function buildTableCellStyleAttr(params: TableCellStyleParams): string {
     textAlign = presentation.defaultCellAlign;
   }
 
-  if (textAlign && textAlign !== 'left') {
+  if (textAlign && (textAlign !== 'left' || (format && cellTag === 'th'))) {
     parts.push(`text-align: ${textAlign}`);
+  }
+  if (format?.lineSpacing !== undefined) {
+    parts.push(`line-height: ${format.lineSpacing}`);
+  }
+  if (format?.verticalAlign && format.verticalAlign !== 'top') {
+    parts.push(`vertical-align: ${format.verticalAlign}`);
   }
 
   if (cellTag === 'th' && presentation.headerBold) {

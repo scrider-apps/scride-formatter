@@ -166,6 +166,34 @@ describe('Simple Table', () => {
       expect(html).toMatch(/<th style="[^"]*text-align: center/);
     });
 
+    it('format writes the Word cell literally, header included', () => {
+      const html = deltaToHtml(makeHeaderTable(), {
+        tablePresentation: {
+          grid: true,
+          headerCenter: true,
+          format: {
+            lineSpacing: 1,
+            align: 'justify',
+            cellPaddingPt: [4.5, 9.75, 4.5, 9.75],
+            verticalAlign: 'middle',
+          },
+        },
+      });
+      expect(html).toMatch(/<th style="[^"]*text-align: justify/);
+      expect(html).not.toContain('text-align: center');
+      expect(html).toMatch(/<td style="[^"]*padding: 4.5pt 9.75pt 4.5pt 9.75pt/);
+      expect(html).toMatch(/<td style="[^"]*line-height: 1/);
+      expect(html).toMatch(/<td style="[^"]*vertical-align: middle/);
+    });
+
+    it('format without align keeps the header left', () => {
+      const html = deltaToHtml(makeHeaderTable(), {
+        tablePresentation: { headerCenter: true, format: { lineSpacing: 1 } },
+      });
+      expect(html).toMatch(/<th style="[^"]*text-align: left/);
+      expect(html).not.toMatch(/<td style="[^"]*text-align/);
+    });
+
     it('headerShade sets background on th', () => {
       const html = deltaToHtml(makeHeaderTable(), {
         tablePresentation: { headerShade: true },

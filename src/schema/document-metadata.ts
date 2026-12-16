@@ -24,7 +24,7 @@
  *   (used when the explicit option is omitted).
  */
 
-import type { TablePresentation } from '../conversion/html/table-presentation';
+import type { TableFormat, TablePresentation } from '../conversion/html/table-presentation';
 
 export interface ScriderDocumentMetadata {
   /**
@@ -152,4 +152,10 @@ export interface ScriderDocumentMetadata {
    * matches Settings without a separate channel.
    */
   tablePresentation?: TablePresentation;
+  /**
+   * Cell text of every table, as Word stores it: line spacing, alignment, padding,
+   * vertical alignment. Not applied by itself: a host that draws tables like Word
+   * passes it as `tablePresentation.format`. Since 1.37.0.
+   */
+  tableFormat?: TableFormat;
 }

@@ -12,6 +12,7 @@ export {
   type DeltaToHtmlOptions,
   type EmbedIsolationOptions,
   type TableCellAlign,
+  type TableFormat,
   type TablePresentation,
   type DocumentPresentation,
 } from './delta-to-html';

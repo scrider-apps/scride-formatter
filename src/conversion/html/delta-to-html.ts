@@ -46,6 +46,7 @@ import {
   resolveTablePresentation,
   tableOpenTag,
   type TableCellAlign,
+  type TableFormat,
   type TablePresentation,
 } from './table-presentation';
 import { collectAdjacentTableLines } from '../markdown/table-region';
@@ -76,7 +77,7 @@ import {
   readQuizWidth,
 } from '../quiz';
 
-export type { TableCellAlign, TablePresentation, DocumentPresentation };
+export type { TableCellAlign, TableFormat, TablePresentation, DocumentPresentation };
 export type { ResolvedHeadingPolicy };
 export {
   resolveHeadingPolicy,

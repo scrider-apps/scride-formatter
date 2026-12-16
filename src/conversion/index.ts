@@ -45,6 +45,7 @@ export {
   type DeltaToHtmlOptions,
   type EmbedIsolationOptions,
   type TableCellAlign,
+  type TableFormat,
   type TablePresentation,
   type DocumentPresentation,
   resolveTablePresentation,

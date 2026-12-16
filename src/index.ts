@@ -163,6 +163,7 @@ export type {
   DeltaToHtmlOptions,
   RenderProfile,
   TableCellAlign,
+  TableFormat,
   TablePresentation,
   DocumentPresentation,
   ResolvedTablePresentation,
