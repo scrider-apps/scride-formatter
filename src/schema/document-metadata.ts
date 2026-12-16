@@ -22,6 +22,7 @@
  * - Heading policy → {@link resolveHeadingPolicy} / heading block styles on `h1`–`h6`.
  * - `tablePresentation` → same shape as `DeltaToHtmlOptions.tablePresentation`
  *   (used when the explicit option is omitted).
+ * - Formula size → {@link resolveFormulaSize}, read by the host that draws formulas.
  */
 
 import type { TableFormat, TablePresentation } from '../conversion/html/table-presentation';
@@ -158,4 +159,30 @@ export interface ScriderDocumentMetadata {
    * passes it as `tablePresentation.format`. Since 1.37.0.
    */
   tableFormat?: TableFormat;
+  /**
+   * Size of every formula as a share of the text around it: a paragraph, a table
+   * cell, a heading. A document uses either this or {@link formulaSizePt}; when
+   * both are set, this one wins. Not applied by itself: the host that draws
+   * formulas reads {@link resolveFormulaSize}. Since 1.39.0.
+   */
+  formulaScale?: number;
+  /** Size of every formula in pt. Ignored when {@link formulaScale} is set. Since 1.39.0. */
+  formulaSizePt?: number;
+}
+
+/** Formula size of a document: a share of the surrounding text, or pt. */
+export type FormulaSize = { scale: number } | { pt: number };
+
+/**
+ * Formula size the document asks for. Omitted or invalid fields — the size of
+ * the surrounding text, `{ scale: 1 }`. Since 1.39.0.
+ */
+export function resolveFormulaSize(
+  metadata: Pick<ScriderDocumentMetadata, 'formulaScale' | 'formulaSizePt'> | null | undefined,
+): FormulaSize {
+  const scale = metadata?.formulaScale;
+  if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) return { scale };
+  const pt = metadata?.formulaSizePt;
+  if (typeof pt === 'number' && Number.isFinite(pt) && pt > 0) return { pt };
+  return { scale: 1 };
 }

@@ -1,5 +1,6 @@
 // Core types and classes
-export type { ScriderDocumentMetadata } from './document-metadata';
+export type { FormulaSize, ScriderDocumentMetadata } from './document-metadata';
+export { resolveFormulaSize } from './document-metadata';
 export type {
   CodeWidgetEmbedUrlFn,
   EmbedIsolationOptions,

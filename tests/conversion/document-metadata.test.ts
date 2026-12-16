@@ -4,6 +4,7 @@ import { Delta } from '@scrider/delta';
 
 import { deltaToHtml } from '../../src/conversion/html/delta-to-html';
 import { documentMetadataToPresentation } from '../../src/conversion/html/document-presentation';
+import { resolveFormulaSize } from '../../src';
 import type { ScriderDocumentMetadata } from '../../src/schema/document-metadata';
 
 const paragraphs = (): Delta =>
@@ -58,6 +59,27 @@ describe('documentMetadataToPresentation', () => {
   it('returns undefined when no presentation fields are present', () => {
     expect(documentMetadataToPresentation({ headingAlign: 'left' })).toBeUndefined();
     expect(documentMetadataToPresentation({})).toBeUndefined();
+  });
+});
+
+describe('resolveFormulaSize', () => {
+  it('is the surrounding text size by default', () => {
+    expect(resolveFormulaSize(undefined)).toEqual({ scale: 1 });
+    expect(resolveFormulaSize({})).toEqual({ scale: 1 });
+    expect(resolveFormulaSize({ formulaScale: 0, formulaSizePt: -2 })).toEqual({ scale: 1 });
+  });
+
+  it('reads the scale or pt; the scale wins when both are set', () => {
+    expect(resolveFormulaSize({ formulaScale: 1.1 })).toEqual({ scale: 1.1 });
+    expect(resolveFormulaSize({ formulaSizePt: 14 })).toEqual({ pt: 14 });
+    expect(resolveFormulaSize({ formulaScale: 0.9, formulaSizePt: 14 })).toEqual({ scale: 0.9 });
+  });
+
+  it('does not touch the HTML of a document', () => {
+    const delta = new Delta().insert({ formula: 'x' }).insert('\n');
+    expect(deltaToHtml(delta, { documentMetadata: { formulaSizePt: 20 } })).toBe(
+      deltaToHtml(delta),
+    );
   });
 });
 
