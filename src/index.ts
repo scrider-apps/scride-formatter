@@ -195,6 +195,7 @@ export {
   TABLE_ZEBRA_BG,
   resolveDocumentPresentation,
   resolveHeadingPolicy,
+  normalizeHeadingSizes,
   headingPolicyStyleParts,
   HEADER_SIZE_PRESETS,
   documentMetadataToPresentation,

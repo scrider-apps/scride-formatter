@@ -56,6 +56,7 @@ export {
   type ResolvedTablePresentation,
   resolveDocumentPresentation,
   resolveHeadingPolicy,
+  normalizeHeadingSizes,
   headingPolicyStyleParts,
   HEADER_SIZE_PRESETS,
   documentMetadataToPresentation,

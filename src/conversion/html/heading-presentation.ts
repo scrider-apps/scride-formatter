@@ -65,6 +65,8 @@ export interface ResolvedHeadingPolicy {
   bold: boolean;
   /** When set and `auto` is false, emit font-size on `hN` when Delta has no inline size. */
   sizePreset: HeaderSizePresetName | undefined;
+  /** Document `headingSizes` H1–H6; wins over {@link sizePreset}. */
+  sizes: readonly string[] | undefined;
   auto: boolean;
   /** Document first-line indent in cm, set only when `headingTextIndent` is on. */
   textIndentCm: number | undefined;
@@ -74,6 +76,15 @@ const HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
 function isHeaderSizePresetName(value: string): value is HeaderSizePresetName {
   return Object.prototype.hasOwnProperty.call(HEADER_SIZE_PRESETS, value);
+}
+
+const PT_SIZE = /^\d+(?:\.\d+)?pt$/;
+
+/** `headingSizes` as six `pt` strings, or `undefined` when the value is not that. */
+export function normalizeHeadingSizes(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length !== 6) return undefined;
+  const sizes = value.map((size) => (typeof size === 'string' ? size.trim() : ''));
+  return sizes.every((size) => PT_SIZE.test(size)) ? sizes : undefined;
 }
 
 export function resolveHeadingPolicy(
@@ -94,6 +105,7 @@ export function resolveHeadingPolicy(
     !auto && typeof presetRaw === 'string' && isHeaderSizePresetName(presetRaw)
       ? presetRaw
       : undefined;
+  const sizes = auto ? undefined : normalizeHeadingSizes(metadata.headingSizes);
   const textIndentCm =
     metadata.headingTextIndent === true &&
     typeof metadata.textIndentCm === 'number' &&
@@ -105,13 +117,14 @@ export function resolveHeadingPolicy(
     align === undefined &&
     !bold &&
     sizePreset === undefined &&
+    sizes === undefined &&
     !auto &&
     textIndentCm === undefined
   ) {
     return undefined;
   }
 
-  return { align, bold, sizePreset, auto, textIndentCm };
+  return { align, bold, sizePreset, sizes, auto, textIndentCm };
 }
 
 /** First-line indent only makes sense on start-aligned text. */
@@ -156,10 +169,10 @@ export function headingPolicyStyleParts(
     parts.push('font-weight: bold');
   }
 
-  if (policy.sizePreset) {
-    const size = HEADER_SIZE_PRESETS[policy.sizePreset][level];
-    if (size) parts.push(`font-size: ${size}`);
-  }
+  const size =
+    policy.sizes?.[level - 1] ??
+    (policy.sizePreset ? HEADER_SIZE_PRESETS[policy.sizePreset][level] : undefined);
+  if (size) parts.push(`font-size: ${size}`);
 
   const effectiveAlign =
     typeof bakedAlign === 'string' && bakedAlign.length > 0 ? bakedAlign : policy.align;

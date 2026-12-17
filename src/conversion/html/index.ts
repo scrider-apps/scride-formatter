@@ -37,6 +37,7 @@ export {
 } from './document-presentation';
 export {
   resolveHeadingPolicy,
+  normalizeHeadingSizes,
   headingPolicyStyleParts,
   HEADER_SIZE_PRESETS,
   type ResolvedHeadingPolicy,

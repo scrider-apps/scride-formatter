@@ -4,7 +4,7 @@ import { Delta } from '@scrider/delta';
 
 import { deltaToHtml } from '../../src/conversion/html/delta-to-html';
 import { documentMetadataToPresentation } from '../../src/conversion/html/document-presentation';
-import { resolveFormulaSize } from '../../src';
+import { normalizeHeadingSizes, resolveFormulaSize } from '../../src';
 import type { ScriderDocumentMetadata } from '../../src/schema/document-metadata';
 
 const paragraphs = (): Delta =>
@@ -279,6 +279,30 @@ describe('deltaToHtml documentMetadata', () => {
 
     expect(html).toMatch(/text-align: right/);
     expect(html).not.toMatch(/text-align: center/);
+  });
+
+  it('headingSizes win over the size grid; a wrong value is ignored', () => {
+    const delta = new Delta()
+      .insert('Title')
+      .insert('\n', { header: 1 })
+      .insert('Sub')
+      .insert('\n', { header: 3 });
+    const sizes = ['14pt', '14pt', '13.5pt', '12pt', '12pt', '12pt'];
+
+    const html = deltaToHtml(delta, {
+      documentMetadata: { headingSizeGridPreset: 'scrider', headingSizes: sizes },
+    });
+    expect(html).toMatch(/<h1[^>]*font-size: 14pt/);
+    expect(html).toMatch(/<h3[^>]*font-size: 13\.5pt/);
+
+    const auto = deltaToHtml(delta, { documentMetadata: { headingAuto: true, headingSizes: sizes } });
+    expect(auto).not.toMatch(/font-size:/);
+
+    const wrong = deltaToHtml(delta, {
+      documentMetadata: { headingSizeGridPreset: 'scrider', headingSizes: ['14pt'] },
+    });
+    expect(wrong).toMatch(/<h1[^>]*font-size: 32pt/);
+    expect(normalizeHeadingSizes(['14px', '1', '2', '3', '4', '5'])).toBeUndefined();
   });
 
   it('headingAuto skips size-grid font-size', () => {

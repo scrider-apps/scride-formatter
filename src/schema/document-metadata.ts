@@ -100,6 +100,12 @@ export interface ScriderDocumentMetadata {
    */
   headingSizeGridPreset?: string;
   /**
+   * Heading sizes H1–H6 in `pt` (`['14pt', '14pt', …]`), six values. Wins over
+   * {@link headingSizeGridPreset}; ignored when {@link headingAuto} is true.
+   * Since 1.40.0.
+   */
+  headingSizes?: string[];
+  /**
    * When true, headings use browser/CSS natural size (no size-grid projection).
    * Mutually exclusive with {@link headingSizeGridPreset} in Settings UI.
    */
