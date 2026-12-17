@@ -27,6 +27,20 @@
 
 import type { TableFormat, TablePresentation } from '../conversion/html/table-presentation';
 
+/**
+ * Page numbers of {@link ScriderDocumentMetadata.pageNumbers}. Sheets count from 1;
+ * a sheet's number is its `start` value, else the previous sheet's number + 1.
+ * A hidden sheet keeps its number in the count (title page).
+ */
+export interface PageNumbersMetadata {
+  /** Margin with the number, centered. */
+  position: 'top' | 'bottom';
+  /** Sheets without a visible number, e.g. `[1]`. */
+  hidden?: number[];
+  /** Number written by hand from a sheet on, sheet → number, e.g. `{ "5": 10 }`. */
+  start?: Record<string, number>;
+}
+
 export interface ScriderDocumentMetadata {
   /**
    * Line spacing multiplier, e.g. `1.5`. A Word multiple: a share of the font's
@@ -147,6 +161,11 @@ export interface ScriderDocumentMetadata {
    * {@link academicView}. Since 1.33.0.
    */
   repeatTableHeader?: boolean;
+  /**
+   * Page numbers on the Academic sheet and in PDF and Word. Omitted — no numbers.
+   * Since 1.41.0.
+   */
+  pageNumbers?: PageNumbersMetadata;
   /**
    * Which heading levels number themselves. `h1` — H1 only, `h1+h2` — H1 and H2,
    * `h1+h2+h3` — H1–H3. Omitted — no level numbers itself. Digits are not stored:
