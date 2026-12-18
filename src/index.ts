@@ -7,8 +7,20 @@
 export * from '@scrider/delta';
 
 // Schema (Registry & Formats)
-export type { FormulaSize, PageNumbersMetadata, ScriderDocumentMetadata } from './schema';
-export { resolveFormulaSize } from './schema';
+export type {
+  DocumentOrigin,
+  DocumentStyle,
+  FormulaSize,
+  PageNumbersMetadata,
+  ScriderDocumentMetadata,
+} from './schema';
+export {
+  DOCUMENT_STYLE_FIELDS,
+  documentStyle,
+  resolveFormulaSize,
+  sameDocumentStyle,
+  withDocumentStyle,
+} from './schema';
 export type {
   Format,
   FormatDefinition,

@@ -1,10 +1,18 @@
 // Core types and classes
 export type {
+  DocumentOrigin,
+  DocumentStyle,
   FormulaSize,
   PageNumbersMetadata,
   ScriderDocumentMetadata,
 } from './document-metadata';
-export { resolveFormulaSize } from './document-metadata';
+export {
+  DOCUMENT_STYLE_FIELDS,
+  documentStyle,
+  resolveFormulaSize,
+  sameDocumentStyle,
+  withDocumentStyle,
+} from './document-metadata';
 export type {
   CodeWidgetEmbedUrlFn,
   EmbedIsolationOptions,

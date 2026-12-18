@@ -4,7 +4,14 @@ import { Delta } from '@scrider/delta';
 
 import { deltaToHtml } from '../../src/conversion/html/delta-to-html';
 import { documentMetadataToPresentation } from '../../src/conversion/html/document-presentation';
-import { normalizeHeadingSizes, resolveFormulaSize } from '../../src';
+import {
+  DOCUMENT_STYLE_FIELDS,
+  documentStyle,
+  normalizeHeadingSizes,
+  resolveFormulaSize,
+  sameDocumentStyle,
+  withDocumentStyle,
+} from '../../src';
 import type { ScriderDocumentMetadata } from '../../src/schema/document-metadata';
 
 const paragraphs = (): Delta =>
@@ -80,6 +87,54 @@ describe('resolveFormulaSize', () => {
     expect(deltaToHtml(delta, { documentMetadata: { formulaSizePt: 20 } })).toBe(
       deltaToHtml(delta),
     );
+  });
+});
+
+describe('document style', () => {
+  const file: ScriderDocumentMetadata = {
+    defaultFont: 'Times New Roman',
+    defaultFontSize: '14pt',
+    headingSizes: ['14pt', '14pt', '14pt', '14pt', '14pt', '14pt'],
+    tableFormat: { align: 'center' },
+    pageLayout: 'normal',
+    academicView: true,
+  };
+
+  it('takes only the style fields that are set', () => {
+    expect(documentStyle(file)).toEqual({
+      defaultFont: 'Times New Roman',
+      defaultFontSize: '14pt',
+      headingSizes: ['14pt', '14pt', '14pt', '14pt', '14pt', '14pt'],
+      tableFormat: { align: 'center' },
+    });
+    expect(documentStyle(undefined)).toEqual({});
+  });
+
+  it('returns to a style: drops style fields it lacks, keeps the rest', () => {
+    const changed: ScriderDocumentMetadata = {
+      ...withDocumentStyle(file, { ...documentStyle(file), headingSizes: [] }),
+      headingSizeGridPreset: 'word',
+      lineSpacing: 2,
+      pageLayout: 'wide',
+      origin: { name: 'thesis.docx', style: documentStyle(file) },
+    };
+    const back = withDocumentStyle(changed, changed.origin!.style);
+    expect(back).toEqual({ ...file, pageLayout: 'wide', origin: changed.origin });
+    expect(sameDocumentStyle(back, file)).toBe(true);
+  });
+
+  it('compares by value, not by reference', () => {
+    expect(sameDocumentStyle(file, structuredClone(file))).toBe(true);
+    expect(sameDocumentStyle(file, { ...file, pageLayout: 'wide' })).toBe(true);
+    expect(sameDocumentStyle(file, { ...file, headingSizes: ['16pt'] })).toBe(false);
+    expect(sameDocumentStyle(file, { ...file, lineSpacing: 1.5 })).toBe(false);
+    expect(sameDocumentStyle({}, null)).toBe(true);
+  });
+
+  it('style fields are metadata fields, without layout and page numbers', () => {
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageLayout');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageNumbers');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('origin');
   });
 });
 
@@ -295,7 +350,9 @@ describe('deltaToHtml documentMetadata', () => {
     expect(html).toMatch(/<h1[^>]*font-size: 14pt/);
     expect(html).toMatch(/<h3[^>]*font-size: 13\.5pt/);
 
-    const auto = deltaToHtml(delta, { documentMetadata: { headingAuto: true, headingSizes: sizes } });
+    const auto = deltaToHtml(delta, {
+      documentMetadata: { headingAuto: true, headingSizes: sizes },
+    });
     expect(auto).not.toMatch(/font-size:/);
 
     const wrong = deltaToHtml(delta, {

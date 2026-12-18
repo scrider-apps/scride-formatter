@@ -193,6 +193,98 @@ export interface ScriderDocumentMetadata {
   formulaScale?: number;
   /** Size of every formula in pt. Ignored when {@link formulaScale} is set. Since 1.39.0. */
   formulaSizePt?: number;
+  /**
+   * Style of the file the document was imported from, to return to. Written by the
+   * import only; a later import replaces it. Not applied by itself and not exported.
+   * Since 1.42.0.
+   */
+  origin?: DocumentOrigin;
+}
+
+/**
+ * Fields a style template sets: fonts, spacing, paragraph, headings, tables. Page
+ * margins ({@link ScriderDocumentMetadata.pageLayout}) and page numbers are not part
+ * of a style. Since 1.42.0.
+ */
+export const DOCUMENT_STYLE_FIELDS = [
+  'defaultFont',
+  'defaultFontSize',
+  'lineSpacing',
+  'lineSpacingCss',
+  'paragraphSpacingBeforeEm',
+  'paragraphSpacingAfterEm',
+  'paragraphSpacingBeforePt',
+  'paragraphSpacingAfterPt',
+  'textAlign',
+  'textIndentCm',
+  'listBlockIndentCm',
+  'headingAlign',
+  'headingBold',
+  'headingSizeGridPreset',
+  'headingSizes',
+  'headingAuto',
+  'headingDecoration',
+  'headingTextIndent',
+  'tablePresentation',
+  'tableFormat',
+] as const satisfies readonly (keyof ScriderDocumentMetadata)[];
+
+/** A document style: the {@link DOCUMENT_STYLE_FIELDS} that are set. Since 1.42.0. */
+export type DocumentStyle = Pick<ScriderDocumentMetadata, (typeof DOCUMENT_STYLE_FIELDS)[number]>;
+
+/** {@link ScriderDocumentMetadata.origin}. Since 1.42.0. */
+export interface DocumentOrigin {
+  /** File name, e.g. `thesis.docx`. */
+  name: string;
+  /** Style of the file. A field it lacks is a field the file did not set. */
+  style: DocumentStyle;
+}
+
+/** The style fields set in `metadata`. Since 1.42.0. */
+export function documentStyle(metadata: ScriderDocumentMetadata | null | undefined): DocumentStyle {
+  const style: Record<string, unknown> = {};
+  for (const key of DOCUMENT_STYLE_FIELDS) {
+    const value = metadata?.[key];
+    if (value !== undefined) style[key] = value;
+  }
+  return style as DocumentStyle;
+}
+
+/**
+ * `metadata` with its style replaced by `style`: a style field `style` lacks is
+ * removed, other fields stay. Since 1.42.0.
+ */
+export function withDocumentStyle(
+  metadata: ScriderDocumentMetadata | null | undefined,
+  style: DocumentStyle,
+): ScriderDocumentMetadata {
+  const next: Record<string, unknown> = { ...metadata };
+  for (const key of DOCUMENT_STYLE_FIELDS) delete next[key];
+  return { ...next, ...documentStyle(style) } as ScriderDocumentMetadata;
+}
+
+/** Both have the same style, compared by value. Since 1.42.0. */
+export function sameDocumentStyle(
+  a: ScriderDocumentMetadata | null | undefined,
+  b: ScriderDocumentMetadata | null | undefined,
+): boolean {
+  const left = documentStyle(a);
+  const right = documentStyle(b);
+  return DOCUMENT_STYLE_FIELDS.every((key) => sameValue(left[key], right[key]));
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined);
+  const other = Object.keys(b).filter((k) => (b as Record<string, unknown>)[k] !== undefined);
+  return (
+    keys.length === other.length &&
+    keys.every((k) =>
+      sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
+    )
+  );
 }
 
 /** Formula size of a document: a share of the surrounding text, or pt. */
