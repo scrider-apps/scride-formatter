@@ -239,9 +239,10 @@ export interface ScriderDocumentMetadata {
 }
 
 /**
- * Fields a style template sets: fonts, spacing, paragraph, headings, tables. Page
- * margins ({@link ScriderDocumentMetadata.pageLayout}) and page numbers are not part
- * of a style. Since 1.42.0.
+ * Fields a style template sets: fonts, spacing, paragraph, lists, headings, tables,
+ * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), page numbers,
+ * heading numbers, the Academic sheet and a repeated table header are not part of a
+ * style. Since 1.42.0. List look and formula size, spacing and tag indent since 1.44.0.
  */
 export const DOCUMENT_STYLE_FIELDS = [
   'defaultFont',
@@ -255,6 +256,10 @@ export const DOCUMENT_STYLE_FIELDS = [
   'textAlign',
   'textIndentCm',
   'listBlockIndentCm',
+  'listFirstLine',
+  'listLeftIndent',
+  'listIntervalIndent',
+  'listTopPadding',
   'headingAlign',
   'headingBold',
   'headingSizeGridPreset',
@@ -264,6 +269,14 @@ export const DOCUMENT_STYLE_FIELDS = [
   'headingTextIndent',
   'tablePresentation',
   'tableFormat',
+  'formulaScale',
+  'formulaSizePt',
+  'formulaSpacingBeforeEm',
+  'formulaSpacingAfterEm',
+  'formulaSpacingBeforePt',
+  'formulaSpacingAfterPt',
+  'formulaTagIndentEm',
+  'formulaTagIndentPt',
 ] as const satisfies readonly (keyof ScriderDocumentMetadata)[];
 
 /** A document style: the {@link DOCUMENT_STYLE_FIELDS} that are set. Since 1.42.0. */

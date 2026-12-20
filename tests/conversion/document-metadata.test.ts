@@ -170,6 +170,11 @@ describe('document style', () => {
     defaultFontSize: '14pt',
     headingSizes: ['14pt', '14pt', '14pt', '14pt', '14pt', '14pt'],
     tableFormat: { align: 'center' },
+    listFirstLine: true,
+    formulaScale: 1,
+    formulaSpacingBeforeEm: 0.5,
+    formulaSpacingAfterEm: 0.5,
+    formulaTagIndentEm: 0,
     pageLayout: 'normal',
     academicView: true,
   };
@@ -180,6 +185,11 @@ describe('document style', () => {
       defaultFontSize: '14pt',
       headingSizes: ['14pt', '14pt', '14pt', '14pt', '14pt', '14pt'],
       tableFormat: { align: 'center' },
+      listFirstLine: true,
+      formulaScale: 1,
+      formulaSpacingBeforeEm: 0.5,
+      formulaSpacingAfterEm: 0.5,
+      formulaTagIndentEm: 0,
     });
     expect(documentStyle(undefined)).toEqual({});
   });
@@ -189,6 +199,8 @@ describe('document style', () => {
       ...withDocumentStyle(file, { ...documentStyle(file), headingSizes: [] }),
       headingSizeGridPreset: 'word',
       lineSpacing: 2,
+      formulaSpacingBeforeEm: 1.1,
+      listFirstLine: false,
       pageLayout: 'wide',
       origin: { name: 'thesis.docx', style: documentStyle(file) },
     };
@@ -202,12 +214,25 @@ describe('document style', () => {
     expect(sameDocumentStyle(file, { ...file, pageLayout: 'wide' })).toBe(true);
     expect(sameDocumentStyle(file, { ...file, headingSizes: ['16pt'] })).toBe(false);
     expect(sameDocumentStyle(file, { ...file, lineSpacing: 1.5 })).toBe(false);
+    expect(sameDocumentStyle(file, { ...file, formulaSpacingBeforeEm: 1.1 })).toBe(false);
+    expect(sameDocumentStyle(file, { ...file, listFirstLine: false })).toBe(false);
     expect(sameDocumentStyle({}, null)).toBe(true);
   });
 
   it('style fields are metadata fields, without layout and page numbers', () => {
+    expect(DOCUMENT_STYLE_FIELDS).toContain('listFirstLine');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('listLeftIndent');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('listIntervalIndent');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('listTopPadding');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('formulaScale');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('formulaSizePt');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('formulaSpacingBeforeEm');
+    expect(DOCUMENT_STYLE_FIELDS).toContain('formulaTagIndentEm');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageLayout');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageNumbers');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('numberedHeaders');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('academicView');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('repeatTableHeader');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('origin');
   });
 });
