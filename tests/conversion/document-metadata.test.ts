@@ -9,6 +9,8 @@ import {
   documentStyle,
   normalizeHeadingSizes,
   resolveFormulaSize,
+  resolveFormulaSpacing,
+  resolveFormulaTagIndent,
   sameDocumentStyle,
   withDocumentStyle,
 } from '../../src';
@@ -85,6 +87,78 @@ describe('resolveFormulaSize', () => {
   it('does not touch the HTML of a document', () => {
     const delta = new Delta().insert({ formula: 'x' }).insert('\n');
     expect(deltaToHtml(delta, { documentMetadata: { formulaSizePt: 20 } })).toBe(
+      deltaToHtml(delta),
+    );
+  });
+});
+
+describe('resolveFormulaSpacing', () => {
+  it('is 1.1em before and after by default', () => {
+    expect(resolveFormulaSpacing(undefined)).toEqual({
+      before: { em: 1.1 },
+      after: { em: 1.1 },
+    });
+    expect(resolveFormulaSpacing({})).toEqual({ before: { em: 1.1 }, after: { em: 1.1 } });
+    expect(
+      resolveFormulaSpacing({ formulaSpacingBeforeEm: -1, formulaSpacingAfterPt: -2 }),
+    ).toEqual({
+      before: { em: 1.1 },
+      after: { em: 1.1 },
+    });
+  });
+
+  it('reads the em pair or the pt pair; em wins when both are set', () => {
+    expect(
+      resolveFormulaSpacing({ formulaSpacingBeforeEm: 0.5, formulaSpacingAfterEm: 0 }),
+    ).toEqual({
+      before: { em: 0.5 },
+      after: { em: 0 },
+    });
+    expect(resolveFormulaSpacing({ formulaSpacingBeforePt: 8, formulaSpacingAfterPt: 12 })).toEqual(
+      {
+        before: { pt: 8 },
+        after: { pt: 12 },
+      },
+    );
+    expect(
+      resolveFormulaSpacing({
+        formulaSpacingBeforeEm: 0.4,
+        formulaSpacingBeforePt: 8,
+        formulaSpacingAfterPt: 12,
+      }),
+    ).toEqual({ before: { em: 0.4 }, after: { em: 1.1 } });
+  });
+
+  it('does not touch the HTML of a document', () => {
+    const delta = new Delta().insert({ formula: 'x' }).insert('\n');
+    expect(
+      deltaToHtml(delta, {
+        documentMetadata: { formulaSpacingBeforePt: 8, formulaSpacingAfterPt: 8 },
+      }),
+    ).toBe(deltaToHtml(delta));
+  });
+});
+
+describe('resolveFormulaTagIndent', () => {
+  it('is 1em by default', () => {
+    expect(resolveFormulaTagIndent(undefined)).toEqual({ em: 1 });
+    expect(resolveFormulaTagIndent({})).toEqual({ em: 1 });
+    expect(resolveFormulaTagIndent({ formulaTagIndentEm: -1, formulaTagIndentPt: -2 })).toEqual({
+      em: 1,
+    });
+  });
+
+  it('reads em or pt; em wins when both are set; 0 is the right edge', () => {
+    expect(resolveFormulaTagIndent({ formulaTagIndentEm: 0.5 })).toEqual({ em: 0.5 });
+    expect(resolveFormulaTagIndent({ formulaTagIndentPt: 0 })).toEqual({ pt: 0 });
+    expect(resolveFormulaTagIndent({ formulaTagIndentEm: 0, formulaTagIndentPt: 6 })).toEqual({
+      em: 0,
+    });
+  });
+
+  it('does not touch the HTML of a document', () => {
+    const delta = new Delta().insert({ formula: 'x' }).insert('\n');
+    expect(deltaToHtml(delta, { documentMetadata: { formulaTagIndentPt: 0 } })).toBe(
       deltaToHtml(delta),
     );
   });

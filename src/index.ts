@@ -10,14 +10,20 @@ export * from '@scrider/delta';
 export type {
   DocumentOrigin,
   DocumentStyle,
+  FormulaGap,
   FormulaSize,
+  FormulaSpacing,
   PageNumbersMetadata,
   ScriderDocumentMetadata,
 } from './schema';
 export {
   DOCUMENT_STYLE_FIELDS,
+  FORMULA_SPACING_DEFAULT_EM,
+  FORMULA_TAG_INDENT_DEFAULT_EM,
   documentStyle,
   resolveFormulaSize,
+  resolveFormulaSpacing,
+  resolveFormulaTagIndent,
   sameDocumentStyle,
   withDocumentStyle,
 } from './schema';

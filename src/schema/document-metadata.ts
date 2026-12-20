@@ -23,6 +23,8 @@
  * - `tablePresentation` → same shape as `DeltaToHtmlOptions.tablePresentation`
  *   (used when the explicit option is omitted).
  * - Formula size → {@link resolveFormulaSize}, read by the host that draws formulas.
+ * - Formula block spacing and `\tag` indent → {@link resolveFormulaSpacing} and
+ *   {@link resolveFormulaTagIndent}, read by the same host.
  */
 
 import type { TableFormat, TablePresentation } from '../conversion/html/table-presentation';
@@ -194,6 +196,41 @@ export interface ScriderDocumentMetadata {
   /** Size of every formula in pt. Ignored when {@link formulaScale} is set. Since 1.39.0. */
   formulaSizePt?: number;
   /**
+   * Space before a display formula block in em: a formula alone in its paragraph,
+   * or a `math` fence. A document uses either the em pair or the pt pair. When
+   * any em field is set, the pt pair is ignored. Omitted — `1.1`. Not applied by
+   * itself: the host that draws formulas reads {@link resolveFormulaSpacing}.
+   * Since 1.43.0.
+   */
+  formulaSpacingBeforeEm?: number;
+  /**
+   * Space after a display formula block in em. Same pair rule as
+   * {@link formulaSpacingBeforeEm}. Omitted — `1.1`. Since 1.43.0.
+   */
+  formulaSpacingAfterEm?: number;
+  /**
+   * Space before a display formula block in pt. Ignored when any em spacing
+   * field is set. Since 1.43.0.
+   */
+  formulaSpacingBeforePt?: number;
+  /**
+   * Space after a display formula block in pt. Ignored when any em spacing
+   * field is set. Since 1.43.0.
+   */
+  formulaSpacingAfterPt?: number;
+  /**
+   * Indent of a `\tag` number from the right edge of a display formula, in em.
+   * A document uses either this or {@link formulaTagIndentPt}; when both are
+   * set, this one wins. Omitted — `1`. Not applied by itself: the host reads
+   * {@link resolveFormulaTagIndent}. Since 1.43.0.
+   */
+  formulaTagIndentEm?: number;
+  /**
+   * Indent of a `\tag` number from the right edge, in pt. Ignored when
+   * {@link formulaTagIndentEm} is set. Since 1.43.0.
+   */
+  formulaTagIndentPt?: number;
+  /**
    * Style of the file the document was imported from, to return to. Written by the
    * import only; a later import replaces it. Not applied by itself and not exported.
    * Since 1.42.0.
@@ -302,4 +339,73 @@ export function resolveFormulaSize(
   const pt = metadata?.formulaSizePt;
   if (typeof pt === 'number' && Number.isFinite(pt) && pt > 0) return { pt };
   return { scale: 1 };
+}
+
+/** A length the document stores: em of the surrounding text, or pt. */
+export type FormulaGap = { em: number } | { pt: number };
+
+/** Space before and after a display formula block. */
+export interface FormulaSpacing {
+  before: FormulaGap;
+  after: FormulaGap;
+}
+
+/** Default space before and after a display formula, in em. Since 1.43.0. */
+export const FORMULA_SPACING_DEFAULT_EM = 1.1;
+
+/** Default `\tag` indent from the right edge, in em. Since 1.43.0. */
+export const FORMULA_TAG_INDENT_DEFAULT_EM = 1;
+
+function nonNegative(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+function formulaGap(em: unknown, pt: unknown, useEm: boolean): FormulaGap {
+  if (useEm) return { em: nonNegative(em) ?? FORMULA_SPACING_DEFAULT_EM };
+  const points = nonNegative(pt);
+  return points === undefined ? { em: FORMULA_SPACING_DEFAULT_EM } : { pt: points };
+}
+
+/**
+ * Space before and after a display formula block. No keys — `1.1em` on both
+ * sides. Any em field selects the em pair; a missing side of that pair stays
+ * `1.1em`. Otherwise the pt pair is used, and a missing side stays `1.1em`.
+ * `0` is a gap of zero. Since 1.43.0.
+ */
+export function resolveFormulaSpacing(
+  metadata:
+    | Pick<
+        ScriderDocumentMetadata,
+        | 'formulaSpacingBeforeEm'
+        | 'formulaSpacingAfterEm'
+        | 'formulaSpacingBeforePt'
+        | 'formulaSpacingAfterPt'
+      >
+    | null
+    | undefined,
+): FormulaSpacing {
+  const beforeEm = nonNegative(metadata?.formulaSpacingBeforeEm);
+  const afterEm = nonNegative(metadata?.formulaSpacingAfterEm);
+  const useEm = beforeEm !== undefined || afterEm !== undefined;
+  return {
+    before: formulaGap(metadata?.formulaSpacingBeforeEm, metadata?.formulaSpacingBeforePt, useEm),
+    after: formulaGap(metadata?.formulaSpacingAfterEm, metadata?.formulaSpacingAfterPt, useEm),
+  };
+}
+
+/**
+ * `\tag` indent the document asks for. The em field wins when both are set.
+ * Omitted or invalid — `1em`. `0` puts the number on the right edge. Since 1.43.0.
+ */
+export function resolveFormulaTagIndent(
+  metadata:
+    | Pick<ScriderDocumentMetadata, 'formulaTagIndentEm' | 'formulaTagIndentPt'>
+    | null
+    | undefined,
+): FormulaGap {
+  const em = nonNegative(metadata?.formulaTagIndentEm);
+  if (em !== undefined) return { em };
+  const pt = nonNegative(metadata?.formulaTagIndentPt);
+  if (pt !== undefined) return { pt };
+  return { em: FORMULA_TAG_INDENT_DEFAULT_EM };
 }
