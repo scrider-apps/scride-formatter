@@ -6,6 +6,8 @@ import {
   codeBlockFormat,
   headerFormat,
   headerNumberedFormat,
+  subtitulFormat,
+  titulFormat,
   indentFormat,
   listFormat,
   tableRowFormat,
@@ -46,6 +48,18 @@ describe('Block Formats', () => {
       expect(headerNumberedFormat.validate!(true)).toBe(true);
       expect(headerNumberedFormat.validate!(false)).toBe(true);
       expect(headerNumberedFormat.validate!('true' as unknown as boolean)).toBe(false);
+    });
+  });
+
+  describe('titulFormat', () => {
+    it('keeps only true', () => {
+      expect(titulFormat.name).toBe('titul');
+      expect(titulFormat.scope).toBe('block');
+      expect(titulFormat.validate!(true)).toBe(true);
+      expect(titulFormat.validate!(false)).toBe(false);
+      expect(subtitulFormat.name).toBe('subtitul');
+      expect(subtitulFormat.validate!(true)).toBe(true);
+      expect(subtitulFormat.validate!('true' as unknown as boolean)).toBe(false);
     });
   });
 

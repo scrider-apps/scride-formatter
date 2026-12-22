@@ -1386,6 +1386,14 @@ function headerNumberedAttr(tag: string, attributes: AttributeMap | undefined): 
   return ` data-header-numbered="${value ? 'true' : 'false'}"`;
 }
 
+/** Cover role on the block. The look stays in the line's own style. */
+function coverRoleAttr(attributes: AttributeMap | undefined): string {
+  let out = '';
+  if (attributes?.titul === true) out += ' data-titul="true"';
+  if (attributes?.subtitul === true) out += ' data-subtitul="true"';
+  return out;
+}
+
 /**
  * Render a block element
  */
@@ -1400,6 +1408,7 @@ function renderBlock(
 ): string {
   const idAttr = id ? ` id="${escapeHtml(id)}"` : '';
   const numberedAttr = headerNumberedAttr(tag, attributes);
+  const coverAttr = coverRoleAttr(attributes);
   const quizAttr = quizMarkerAttrs(attributes);
   const box = plateBoxMarkup(attributes);
   const styleAttr = getBlockStyleAttribute(
@@ -1411,7 +1420,7 @@ function renderBlock(
   );
   // Use <br> for empty paragraphs so they have height in browser
   const innerContent = content || '<br>';
-  const html = `<${tag}${idAttr}${numberedAttr}${quizAttr}${box.markers}${styleAttr}>${innerContent}</${tag}>`;
+  const html = `<${tag}${idAttr}${numberedAttr}${coverAttr}${quizAttr}${box.markers}${styleAttr}>${innerContent}</${tag}>`;
   return pretty ? html + '\n' : html;
 }
 

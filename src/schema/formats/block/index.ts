@@ -89,6 +89,8 @@ export { headerIdFormat } from './header-id';
 
 export { headerNumberedFormat } from './header-numbered';
 
+export { subtitulFormat, titulFormat } from './titul';
+
 export { indentFormat } from './indent';
 
 export { listFormat } from './list';

@@ -84,6 +84,8 @@ export {
   headerFormat,
   headerIdFormat,
   headerNumberedFormat,
+  titulFormat,
+  subtitulFormat,
   indentFormat,
   listFormat,
   tableRowFormat,

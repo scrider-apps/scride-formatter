@@ -554,6 +554,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
       currentBlockAttributes.align = align;
     }
     applyBlockIndentFromMargin(element);
+    applyCoverRole(element);
 
     // Extract custom header id (only if different from computed slug)
     if (format.format === 'header') {
@@ -1267,6 +1268,7 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
       currentBlockAttributes.align = align;
     }
     applyBlockIndentFromMargin(element);
+    applyCoverRole(element);
     applyAccordionLineMarkers(element);
     applyQuizMarkers(element);
 
@@ -1304,6 +1306,12 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
    * Dialog / Voice keys of the line that paints them. A wrapper that only
    * contains other blocks keeps its own trailing newline free of them.
    */
+  /** `data-titul` / `data-subtitul` on a block. Anything but `true` is ignored. */
+  function applyCoverRole(element: DOMElement): void {
+    if (element.getAttribute('data-titul') === 'true') currentBlockAttributes.titul = true;
+    if (element.getAttribute('data-subtitul') === 'true') currentBlockAttributes.subtitul = true;
+  }
+
   function applyPlateLine(element: DOMElement): void {
     if (containsBlockChild(element)) return;
     for (const [key, value] of Object.entries(readPlateBoxAttributes(element))) {
