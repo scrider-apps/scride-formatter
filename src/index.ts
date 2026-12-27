@@ -14,6 +14,7 @@ export type {
   FormulaSize,
   FormulaSpacing,
   PageNumbersMetadata,
+  PageOrientation,
   ScriderDocumentMetadata,
 } from './schema';
 export {

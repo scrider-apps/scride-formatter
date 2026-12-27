@@ -453,6 +453,14 @@ describe('TableBlockHandler', () => {
       expect(tableBlockHandler.validate(data)).toBe(true);
     });
 
+    it('should accept a hex background only', () => {
+      const data = table2x2();
+      data.cells['0:0'] = { ops: [{ insert: 'A\n' }], background: '#365b85' };
+      expect(tableBlockHandler.validate(data)).toBe(true);
+      data.cells['0:0'] = { ops: [{ insert: 'A\n' }], background: 'red; color: blue' };
+      expect(tableBlockHandler.validate(data)).toBe(false);
+    });
+
     it('should reject invalid vAlign', () => {
       const data = table2x2();
       data.cells['0:0'] = {

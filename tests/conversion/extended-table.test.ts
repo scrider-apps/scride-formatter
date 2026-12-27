@@ -907,6 +907,32 @@ describe('Extended Table: HTML → Delta', () => {
     });
   });
 
+  describe('cell background', () => {
+    it('should round-trip the fill through HTML', () => {
+      const source = tableEmbed({
+        type: 'table',
+        cells: {
+          '0:0': { ops: [{ insert: 'A\n' }], background: '#365B85', vAlign: 'middle' },
+          '0:1': { ops: [{ insert: 'B\n' }] },
+        },
+      });
+
+      const html = deltaToHtml(source, { blockHandlers });
+      expect(html).toContain('vertical-align: middle; background-color: #365b85');
+      const data = extractBlockData(htmlToDelta(html, { blockHandlers }));
+      expect(data?.cells['0:0']?.background).toBe('#365b85');
+      expect(data?.cells['0:1']).not.toHaveProperty('background');
+    });
+
+    it('should not take table look or a bad value for the fill', () => {
+      const html =
+        '<table><tr><td style="background-color: #f6f8fa">Z</td><td data-cell-background="red;x">B</td></tr></table>';
+      const data = extractBlockData(htmlToDelta(html, { blockHandlers }));
+      expect(data?.cells['0:0']).not.toHaveProperty('background');
+      expect(data?.cells['0:1']).not.toHaveProperty('background');
+    });
+  });
+
   describe('Simple Table fallback', () => {
     it('should parse table as Simple Table when no blockHandlers', () => {
       const html = '<table><tr><td>A</td><td>B</td></tr></table>';
@@ -1266,6 +1292,19 @@ describe('Extended Table: Delta → GFM Markdown', () => {
     const md = deltaToMarkdown(delta, { blockHandlers });
     expect(md).toContain('<table>');
     expect(md).toContain('vertical-align: middle');
+  });
+
+  it('should fall back to HTML for table with a cell fill', () => {
+    const delta = tableEmbed({
+      type: 'table',
+      headerRows: 1,
+      cells: {
+        '0:0': { ops: [{ insert: 'H\n' }] },
+        '1:0': { ops: [{ insert: 'A\n' }], background: '#e0e6ef' },
+      },
+    });
+
+    expect(deltaToMarkdown(delta, { blockHandlers })).toContain('background-color: #e0e6ef');
   });
 
   it('should render 3×3 GFM table correctly', () => {

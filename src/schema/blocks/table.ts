@@ -7,10 +7,18 @@ import { serializeHeaderCell } from '../../conversion/markdown/table-header-mark
 import type { DOMElement } from '../../conversion/adapters/types';
 import { isElement } from '../../conversion/adapters/types';
 import { escapeHtml } from '../../conversion/html/config';
+import { isValidHexColor, toHexColor } from '../utils/color';
 
 /** Host wrapper marker for Extended Table block HTML (editor WYSIWYG parity). */
 export const EXT_TABLE_HOST_ATTR = 'data-scrider-ext-table';
 export const EXT_TABLE_HOST_CLASS = 'scrider-ext-table-host';
+
+/**
+ * Fill of a cell, next to its `background-color`. HTML is read by this mark only:
+ * a bare `background-color` may be header shade or zebra, which are not cell data.
+ * Since 1.46.0.
+ */
+export const CELL_BACKGROUND_ATTR = 'data-cell-background';
 
 /** Block-level float on extended table host (4.2.10). */
 export type TableBlockFloat = 'left' | 'center' | 'right';
@@ -61,6 +69,8 @@ export interface CellData {
   align?: CellHorizontalAlign;
   /** Per-cell vertical alignment (HTML ingest/emit in formatter 1.8.4). */
   vAlign?: CellVerticalAlign;
+  /** Fill of the cell, hex (`#365b85`). Omitted = the table's own look. Since 1.46.0. */
+  background?: string;
 }
 
 /**
@@ -148,6 +158,11 @@ function rowspanCrossesHeaderBoundary(
   return false;
 }
 
+/** Hex only: the value goes into a `style` attribute as is. */
+function isCellBackground(value: unknown): value is string {
+  return typeof value === 'string' && isValidHexColor(value);
+}
+
 /**
  * Validate that a CellData has valid ops (non-empty array).
  */
@@ -170,6 +185,9 @@ function isValidCellData(cell: CellData): boolean {
     return false;
   }
   if (cell.vAlign !== undefined && !VALID_CELL_VERTICAL_ALIGNS.includes(cell.vAlign)) {
+    return false;
+  }
+  if (cell.background !== undefined && !isCellBackground(cell.background)) {
     return false;
   }
   return true;
@@ -379,6 +397,11 @@ function renderExtendedRow(
     if (cell.vAlign !== undefined && cell.vAlign !== 'top') {
       styleParts.push(`vertical-align: ${cell.vAlign}`);
     }
+    if (isCellBackground(cell.background)) {
+      const background = toHexColor(cell.background);
+      attrs.push(`${CELL_BACKGROUND_ATTR}="${background}"`);
+      styleParts.push(`background-color: ${background}`);
+    }
     if (styleParts.length > 0) {
       attrs.push(`style="${styleParts.join('; ')}"`);
     }
@@ -512,6 +535,11 @@ function isGfmCompatible(data: TableBlockData): boolean {
   // Per-cell vertical align → not representable in GFM
   for (const cell of Object.values(data.cells)) {
     if (cell !== null && cell.vAlign !== undefined) return false;
+  }
+
+  // Cell fill → not representable in GFM
+  for (const cell of Object.values(data.cells)) {
+    if (cell !== null && cell.background !== undefined) return false;
   }
 
   // Check cells for colspan/rowspan
@@ -851,6 +879,11 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
       const htmlVAlign = extractCellVAlign(cell);
       if (htmlVAlign && htmlVAlign !== 'top') {
         cellData = { ...cellData, vAlign: htmlVAlign };
+      }
+
+      const background = cell.getAttribute(CELL_BACKGROUND_ATTR);
+      if (isCellBackground(background)) {
+        cellData = { ...cellData, background: toHexColor(background) };
       }
 
       const cellKey = `${rowIdx}:${colIdx}`;

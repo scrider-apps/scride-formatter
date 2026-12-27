@@ -176,6 +176,7 @@ describe('document style', () => {
     formulaSpacingAfterEm: 0.5,
     formulaTagIndentEm: 0,
     pageLayout: 'normal',
+    pageOrientation: 'landscape',
     academicView: true,
   };
 
@@ -229,6 +230,7 @@ describe('document style', () => {
     expect(DOCUMENT_STYLE_FIELDS).toContain('formulaSpacingBeforeEm');
     expect(DOCUMENT_STYLE_FIELDS).toContain('formulaTagIndentEm');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageLayout');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageOrientation');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageNumbers');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('numberedHeaders');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('academicView');

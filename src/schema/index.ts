@@ -6,6 +6,7 @@ export type {
   FormulaSize,
   FormulaSpacing,
   PageNumbersMetadata,
+  PageOrientation,
   ScriderDocumentMetadata,
 } from './document-metadata';
 export {

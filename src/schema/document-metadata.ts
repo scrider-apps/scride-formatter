@@ -43,6 +43,9 @@ export interface PageNumbersMetadata {
   start?: Record<string, number>;
 }
 
+/** {@link ScriderDocumentMetadata.pageOrientation}. Since 1.46.0. */
+export type PageOrientation = 'portrait' | 'landscape';
+
 export interface ScriderDocumentMetadata {
   /**
    * Line spacing multiplier, e.g. `1.5`. A Word multiple: a share of the font's
@@ -153,6 +156,12 @@ export interface ScriderDocumentMetadata {
    */
   pageLayout?: string;
   /**
+   * Orientation of the document's sheets on the Academic sheet and in PDF and Word.
+   * Omitted — portrait. {@link pageLayout} margins stay on their sides: `top` is the
+   * top of the turned sheet. Since 1.46.0.
+   */
+  pageOrientation?: PageOrientation;
+  /**
    * Editor opens this document as the Academic sheet. Omitted — the ribbon.
    * Breaks are measured on screen and are not stored. Since 1.33.0.
    */
@@ -240,7 +249,7 @@ export interface ScriderDocumentMetadata {
 
 /**
  * Fields a style template sets: fonts, spacing, paragraph, lists, headings, tables,
- * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), page numbers,
+ * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), orientation, page numbers,
  * heading numbers, the Academic sheet and a repeated table header are not part of a
  * style. Since 1.42.0. List look and formula size, spacing and tag indent since 1.44.0.
  */
