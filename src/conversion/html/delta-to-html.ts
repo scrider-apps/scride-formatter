@@ -49,6 +49,8 @@ import {
   type TableFormat,
   type TablePresentation,
 } from './table-presentation';
+import { cellBackgroundAttrs } from '../../schema/blocks/table';
+import { parseCellBackground } from '../markdown/table-cell-background';
 import { collectAdjacentTableLines } from '../markdown/table-region';
 import {
   ACCORDION_FLOAT_ATTR,
@@ -666,6 +668,7 @@ function isTableLine(line: LineContent): boolean {
 interface TableCell {
   ops: Op[];
   colAlign?: string | undefined;
+  background?: string | undefined;
 }
 
 /**
@@ -695,6 +698,7 @@ function renderTable(
     row.cells.set(colIdx, {
       ops: line.ops,
       colAlign: typeof attrs['table-col-align'] === 'string' ? attrs['table-col-align'] : undefined,
+      background: parseCellBackground(attrs['table-cell-background']) ?? undefined,
     });
   }
 
@@ -807,19 +811,23 @@ function renderTableRow(
         presentation,
         cellTag,
         colAlign: cell?.colAlign,
+        background: cell?.background,
         headerRowCount,
         bodyRowIndex: cellTag === 'td' ? bodyRowIndex : undefined,
       });
     } else {
-      styleAttr =
-        cell?.colAlign && cell.colAlign !== 'left' ? ` style="text-align: ${cell.colAlign}"` : '';
+      const parts: string[] = [];
+      if (cell?.colAlign && cell.colAlign !== 'left') parts.push(`text-align: ${cell.colAlign}`);
+      if (cell?.background) parts.push(`background-color: ${cell.background}`);
+      styleAttr = joinStyleParts(parts);
     }
     if (fontParts.length > 0) {
       styleAttr = styleAttr
         ? `${styleAttr.slice(0, -1)}; ${fontParts.join('; ')}"`
         : joinStyleParts(fontParts);
     }
-    html += `${cellIndent}<${cellTag}${styleAttr}>${content}</${cellTag}>${nl}`;
+    const fill = cell?.background ? ` ${cellBackgroundAttrs(cell.background)}` : '';
+    html += `${cellIndent}<${cellTag}${fill}${styleAttr}>${content}</${cellTag}>${nl}`;
   }
 
   html += `${indent}</tr>${nl}`;

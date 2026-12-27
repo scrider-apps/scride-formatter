@@ -306,6 +306,18 @@ export function isValidColor(value: string): boolean {
 }
 
 /**
+ * Tone of a fill: text on a `light` one is dark, on a `dark` one is light, as the
+ * automatic text color in Word. Since 1.47.0.
+ */
+export function fillTone(hex: string): 'light' | 'dark' {
+  const value = parseInt(toHexColor(hex).slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? 'light' : 'dark';
+}
+
+/**
  * Get list of all named colors
  */
 export function getNamedColors(): string[] {

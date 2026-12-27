@@ -121,6 +121,8 @@ export interface TableCellStyleParams {
   presentation: ResolvedTablePresentation;
   cellTag: 'th' | 'td';
   colAlign?: string | undefined;
+  /** Own fill of the cell (hex); wins over the header shade and zebra. Since 1.47.0. */
+  background?: string | undefined;
   headerRowCount: number;
   /** Index among body rows only (0 = first `<tr>` in `<tbody>`). */
   bodyRowIndex?: number | undefined;
@@ -170,7 +172,9 @@ export function buildTableCellStyleAttr(params: TableCellStyleParams): string {
     parts.push('font-weight: bold');
   }
 
-  if (cellTag === 'th' && presentation.headerShade) {
+  if (params.background) {
+    parts.push(`background-color: ${params.background}`);
+  } else if (cellTag === 'th' && presentation.headerShade) {
     parts.push(`background-color: ${DEFAULT_HEADER_BG}`);
   } else if (
     cellTag === 'td' &&

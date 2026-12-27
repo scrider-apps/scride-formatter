@@ -1294,7 +1294,7 @@ describe('Extended Table: Delta → GFM Markdown', () => {
     expect(md).toContain('vertical-align: middle');
   });
 
-  it('should fall back to HTML for table with a cell fill', () => {
+  it('should keep pipes for table with a cell fill', () => {
     const delta = tableEmbed({
       type: 'table',
       headerRows: 1,
@@ -1304,7 +1304,26 @@ describe('Extended Table: Delta → GFM Markdown', () => {
       },
     });
 
-    expect(deltaToMarkdown(delta, { blockHandlers })).toContain('background-color: #e0e6ef');
+    expect(deltaToMarkdown(delta, { blockHandlers })).toContain(
+      '| <span style="background-color: #e0e6ef">A</span> |',
+    );
+    const md = deltaToMarkdown(delta, {
+      blockHandlers,
+      cellBackgroundWrapper: (content, color) => `${content} {background="${color}"}`,
+    });
+    expect(md).toContain('| A {background="#e0e6ef"} |');
+  });
+
+  it('should round-trip the grid color through HTML, Markdown too', () => {
+    const delta = tableEmbed({
+      type: 'table',
+      borderColor: '#C5CCD3',
+      cells: { '0:0': { ops: [{ insert: 'A\n' }] } },
+    });
+    const html = deltaToHtml(delta, { blockHandlers });
+    expect(html).toContain('--scrider-table-border-color: #c5ccd3; border-color: #c5ccd3');
+    expect(extractBlockData(htmlToDelta(html, { blockHandlers }))?.borderColor).toBe('#c5ccd3');
+    expect(deltaToMarkdown(delta, { blockHandlers })).toContain('data-border-color="#c5ccd3"');
   });
 
   it('should render 3×3 GFM table correctly', () => {

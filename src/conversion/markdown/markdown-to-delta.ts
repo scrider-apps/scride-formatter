@@ -9,6 +9,7 @@ import type { AttributeMap } from '@scrider/delta';
 import type { BlockHandlerRegistry } from '../../schema/BlockHandlerRegistry';
 import { htmlToDelta } from '../html/html-to-delta';
 import { unescapeHtml } from '../html/config';
+import { takeCellBackground } from './table-cell-background';
 import { normalizeImportedTableOps } from './table-header-normalize';
 import { ACCORDION_MAX_LEVEL } from '../../schema/formats/block/accordion';
 import { ACCORDION_ATTR, ACCORDION_BODY_ATTR, ACCORDION_COLLAPSED_ATTR } from '../accordion';
@@ -962,11 +963,14 @@ function astToDelta(
           cellBlockAttrs['table-col-align'] = colAlign;
         }
 
+        const fill = takeCellBackground(cellNode.children ?? []);
+        if (fill) {
+          cellBlockAttrs['table-cell-background'] = fill.background;
+        }
+
         // Process inline content of the cell
-        if (cellNode.children) {
-          for (const child of cellNode.children) {
-            processNode(child);
-          }
+        for (const child of fill?.children ?? cellNode.children ?? []) {
+          processNode(child);
         }
 
         context.pushNewline(cellBlockAttrs);

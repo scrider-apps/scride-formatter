@@ -9,6 +9,11 @@ import type { Op, AttributeMap, InsertOp } from '@scrider/delta';
 import type { BlockHandlerRegistry } from '../../schema/BlockHandlerRegistry';
 import type { BlockContext } from '../../schema/BlockHandler';
 import type { Registry } from '../../schema/Registry';
+import {
+  parseCellBackground,
+  spanCellBackgroundWrapper,
+  type CellBackgroundWrapper,
+} from './table-cell-background';
 import { serializeHeaderCell } from './table-header-markdown';
 import { collectAdjacentTableLines } from './table-region';
 import {
@@ -166,6 +171,14 @@ export interface DeltaToMarkdownOptions {
    * @default `<span style="…">…</span>`
    */
   inlineStyleWrapper?: InlineStyleWrapper;
+
+  /**
+   * Writes the fill of a pipe-table cell (`table-cell-background`, `CellData.background`).
+   * Since 1.47.0.
+   *
+   * @default `<span style="background-color: …">…</span>` around the whole cell
+   */
+  cellBackgroundWrapper?: CellBackgroundWrapper;
 }
 
 /** Style attributes written as one wrapper around a run of inline content. */
@@ -207,6 +220,7 @@ function inlineStyleKey(style: InlineStyle | null): string {
 
 /** Wrapper of the running `deltaToMarkdown` call; restored after nested calls. */
 let currentInlineStyleWrapper: InlineStyleWrapper = spanInlineStyleWrapper;
+let currentCellBackgroundWrapper: CellBackgroundWrapper = spanCellBackgroundWrapper;
 
 function withoutInlineStyle(attributes: AttributeMap | undefined): AttributeMap | undefined {
   if (!attributes) return attributes;
@@ -242,11 +256,14 @@ interface Line {
  */
 export function deltaToMarkdown(delta: Delta, options: DeltaToMarkdownOptions = {}): string {
   const outerWrapper = currentInlineStyleWrapper;
+  const outerCellWrapper = currentCellBackgroundWrapper;
   currentInlineStyleWrapper = options.inlineStyleWrapper ?? spanInlineStyleWrapper;
+  currentCellBackgroundWrapper = options.cellBackgroundWrapper ?? spanCellBackgroundWrapper;
   try {
     return deltaToMarkdownInner(delta, options);
   } finally {
     currentInlineStyleWrapper = outerWrapper;
+    currentCellBackgroundWrapper = outerCellWrapper;
   }
 }
 
@@ -635,6 +652,7 @@ function splitIntoLines(ops: Op[]): Line[] {
                 'table-col',
                 'table-header',
                 'table-col-align',
+                'table-cell-background',
                 ACCORDION_ATTR,
                 ACCORDION_COLLAPSED_ATTR,
                 ACCORDION_BODY_ATTR,
@@ -707,6 +725,7 @@ function collectCodeBlock(lines: Line[], startIndex: number): Line[] {
 interface MdTableCell {
   ops: InsertOp[];
   colAlign?: string | undefined;
+  background?: string | undefined;
 }
 
 /**
@@ -736,6 +755,7 @@ function renderMarkdownTable(
     row.cells.set(colIdx, {
       ops: line.ops,
       colAlign: typeof attrs['table-col-align'] === 'string' ? attrs['table-col-align'] : undefined,
+      background: parseCellBackground(attrs['table-cell-background']) ?? undefined,
     });
   }
 
@@ -850,6 +870,7 @@ function renderMdRow(
         )
       : '';
     if (isHeaderRow) content = serializeHeaderCell(content);
+    if (cell?.background) content = currentCellBackgroundWrapper(content, cell.background);
     // Escape pipe characters in cell content
     parts.push(content.replace(/\|/g, '\\|'));
   }
@@ -1068,6 +1089,7 @@ function renderEmbed(
           const mdContext: BlockContext = {
             registry: undefined as never,
             renderDelta: (ops: Op[]): string => deltaToMarkdown(new Delta(ops), { blockHandlers }),
+            wrapCellBackground: currentCellBackgroundWrapper,
             ...opAttrs,
           };
           const md = handler.toMarkdown(blockData, mdContext);

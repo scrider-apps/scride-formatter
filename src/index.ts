@@ -63,6 +63,10 @@ export {
   defaultInlineFormats,
   Registry,
   tableBlockHandler,
+  CELL_BACKGROUND_ATTR,
+  CELL_TONE_ATTR,
+  TABLE_BORDER_COLOR_ATTR,
+  TABLE_BORDER_COLOR_VAR,
   footnotesBlockHandler,
   alertBlockHandler,
   columnsBlockHandler,
@@ -161,6 +165,7 @@ export {
   tableColFormat,
   tableHeaderFormat,
   tableColAlignFormat,
+  tableCellBackgroundFormat,
   // Embed
   audioFormat,
   audioSrc,
@@ -178,7 +183,7 @@ export {
 export type { AlignType, BlockBoxFloat, LatexError, ListType, TableColAlignType } from './schema';
 
 // Color utilities
-export { getNamedColors, isValidColor, isValidHexColor, toHexColor } from './schema';
+export { fillTone, getNamedColors, isValidColor, isValidHexColor, toHexColor } from './schema';
 
 // Conversion (DOM adapters)
 export type {
@@ -201,6 +206,7 @@ export type {
   DeltaToMarkdownOptions,
   InlineStyle,
   InlineStyleWrapper,
+  CellBackgroundWrapper,
   MarkdownToDeltaOptions,
 } from './conversion';
 export {
@@ -263,6 +269,7 @@ export {
   deltaToMarkdown,
   inlineStyleOf,
   spanInlineStyleWrapper,
+  spanCellBackgroundWrapper,
   markdownToDelta,
   markdownToDeltaSync,
   isRemarkAvailable,

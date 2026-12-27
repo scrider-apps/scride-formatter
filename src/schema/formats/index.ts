@@ -92,6 +92,7 @@ export {
   tableColFormat,
   tableHeaderFormat,
   tableColAlignFormat,
+  tableCellBackgroundFormat,
 } from './block';
 export type { AlignType, BlockBoxFloat, ListType, TableColAlignType } from './block';
 

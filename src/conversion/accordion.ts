@@ -45,6 +45,7 @@ export const ACCORDION_EXCLUSIVE_BLOCK_ATTRS: readonly string[] = [
   'table-col',
   'table-header',
   'table-col-align',
+  'table-cell-background',
 ];
 
 export interface AccordionLineInfo {

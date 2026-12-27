@@ -3,11 +3,12 @@ import { Delta, isInsert, isTextInsert } from '@scrider/delta';
 import type { BlockContext, BlockHandler } from '../BlockHandler';
 import type { Registry } from '../Registry';
 import { normalizeDelta } from '../../conversion/sanitize';
+import { spanCellBackgroundWrapper } from '../../conversion/markdown/table-cell-background';
 import { serializeHeaderCell } from '../../conversion/markdown/table-header-markdown';
 import type { DOMElement } from '../../conversion/adapters/types';
 import { isElement } from '../../conversion/adapters/types';
 import { escapeHtml } from '../../conversion/html/config';
-import { isValidHexColor, toHexColor } from '../utils/color';
+import { fillTone, isValidHexColor, toHexColor } from '../utils/color';
 
 /** Host wrapper marker for Extended Table block HTML (editor WYSIWYG parity). */
 export const EXT_TABLE_HOST_ATTR = 'data-scrider-ext-table';
@@ -19,6 +20,21 @@ export const EXT_TABLE_HOST_CLASS = 'scrider-ext-table-host';
  * Since 1.46.0.
  */
 export const CELL_BACKGROUND_ATTR = 'data-cell-background';
+
+/** Tone of the fill (`light` / `dark`), for the text color on it. Output only. Since 1.47.0. */
+export const CELL_TONE_ATTR = 'data-cell-tone';
+
+/** Attributes of a filled cell; `background` is a normalized hex. */
+export function cellBackgroundAttrs(background: string): string {
+  return `${CELL_BACKGROUND_ATTR}="${background}" ${CELL_TONE_ATTR}="${fillTone(background)}"`;
+}
+
+/**
+ * Grid color of a table, on `<table>`. The styles next to it carry the same color:
+ * `border-color` and the variable the editor's cell borders read. Since 1.47.0.
+ */
+export const TABLE_BORDER_COLOR_ATTR = 'data-border-color';
+export const TABLE_BORDER_COLOR_VAR = '--scrider-table-border-color';
 
 /** Block-level float on extended table host (4.2.10). */
 export type TableBlockFloat = 'left' | 'center' | 'right';
@@ -98,6 +114,8 @@ export interface TableBlockData {
   float?: TableBlockFloat;
   /** Block position when width is set (margin-based, no float). */
   blockAlign?: TableBlockAlign;
+  /** Color of the grid, hex (`#c5ccd3`). Omitted = the document's own. Since 1.47.0. */
+  borderColor?: string;
   /** Column alignments */
   colAligns?: (CellAlign | null)[];
   /** Cells indexed by "row:col" */
@@ -159,7 +177,7 @@ function rowspanCrossesHeaderBoundary(
 }
 
 /** Hex only: the value goes into a `style` attribute as is. */
-function isCellBackground(value: unknown): value is string {
+function isTableColor(value: unknown): value is string {
   return typeof value === 'string' && isValidHexColor(value);
 }
 
@@ -187,7 +205,7 @@ function isValidCellData(cell: CellData): boolean {
   if (cell.vAlign !== undefined && !VALID_CELL_VERTICAL_ALIGNS.includes(cell.vAlign)) {
     return false;
   }
-  if (cell.background !== undefined && !isCellBackground(cell.background)) {
+  if (cell.background !== undefined && !isTableColor(cell.background)) {
     return false;
   }
   return true;
@@ -397,9 +415,9 @@ function renderExtendedRow(
     if (cell.vAlign !== undefined && cell.vAlign !== 'top') {
       styleParts.push(`vertical-align: ${cell.vAlign}`);
     }
-    if (isCellBackground(cell.background)) {
+    if (isTableColor(cell.background)) {
       const background = toHexColor(cell.background);
-      attrs.push(`${CELL_BACKGROUND_ATTR}="${background}"`);
+      attrs.push(cellBackgroundAttrs(background));
       styleParts.push(`background-color: ${background}`);
     }
     if (styleParts.length > 0) {
@@ -537,10 +555,8 @@ function isGfmCompatible(data: TableBlockData): boolean {
     if (cell !== null && cell.vAlign !== undefined) return false;
   }
 
-  // Cell fill → not representable in GFM
-  for (const cell of Object.values(data.cells)) {
-    if (cell !== null && cell.background !== undefined) return false;
-  }
+  // Grid color → not representable in GFM. A cell fill is: see `wrapCellBackground`.
+  if (data.borderColor !== undefined) return false;
 
   // Check cells for colspan/rowspan
   for (const cell of Object.values(data.cells)) {
@@ -591,6 +607,10 @@ function renderGfmTable(data: TableBlockData, context: BlockContext): string {
         text = stripCellContent(context.renderDelta(cell.ops));
       }
       if (isHeaderRow) text = serializeHeaderCell(text);
+      if (cell && isTableColor(cell.background)) {
+        const wrap = context.wrapCellBackground ?? spanCellBackgroundWrapper;
+        text = wrap(text, toHexColor(cell.background));
+      }
       // Escape pipe characters inside cell content
       parts.push(text.replace(/\|/g, '\\|'));
     }
@@ -882,7 +902,7 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
       }
 
       const background = cell.getAttribute(CELL_BACKGROUND_ATTR);
-      if (isCellBackground(background)) {
+      if (isTableColor(background)) {
         cellData = { ...cellData, background: toHexColor(background) };
       }
 
@@ -961,6 +981,9 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
     if (colWidths.length > totalCols) colWidths.length = totalCols;
     result.colWidths = colWidths;
   }
+
+  const borderColor = table.getAttribute(TABLE_BORDER_COLOR_ATTR);
+  if (isTableColor(borderColor)) result.borderColor = toHexColor(borderColor);
 
   const rowHeights = extractRowHeights(rows);
   if (rowHeights) {
@@ -1092,6 +1115,11 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
       return false;
     }
 
+    // 9f. grid color validation
+    if (data.borderColor !== undefined && !isTableColor(data.borderColor)) {
+      return false;
+    }
+
     // 10. colAligns validation
     if (data.colAligns !== undefined) {
       if (!Array.isArray(data.colAligns) || data.colAligns.length !== cols) {
@@ -1119,7 +1147,12 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
     const [rows, cols] = dims;
     const headerRows = data.headerRows ?? 0;
 
-    let html = `<table>${nl}`;
+    let tableAttrs = '';
+    if (isTableColor(data.borderColor)) {
+      const color = toHexColor(data.borderColor);
+      tableAttrs = ` ${TABLE_BORDER_COLOR_ATTR}="${color}" style="${TABLE_BORDER_COLOR_VAR}: ${color}; border-color: ${color}"`;
+    }
+    let html = `<table${tableAttrs}>${nl}`;
 
     // Render <colgroup> if colWidths specified
     if (data.colWidths && data.colWidths.length > 0) {

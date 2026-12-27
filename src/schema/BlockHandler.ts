@@ -36,6 +36,8 @@ export interface BlockContext {
    * in op attributes rather than in block data (e.g. Inline-Box).
    */
   opAttributes?: Record<string, unknown>;
+  /** Writes the fill of a pipe-table cell (injected by deltaToMarkdown). Since 1.47.0. */
+  wrapCellBackground?: (content: string, background: string) => string;
 }
 
 /**

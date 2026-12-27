@@ -99,5 +99,6 @@ export type { ListType } from './list';
 export { tableRowFormat } from './table-row';
 export { tableColFormat } from './table-col';
 export { tableHeaderFormat } from './table-header';
+export { tableCellBackgroundFormat } from './table-cell-background';
 export { tableColAlignFormat } from './table-col-align';
 export type { TableColAlignType } from './table-col-align';

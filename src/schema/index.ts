@@ -49,6 +49,11 @@ export {
   enrichTableBlockFromHost,
   EXT_TABLE_HOST_ATTR,
   EXT_TABLE_HOST_CLASS,
+  CELL_BACKGROUND_ATTR,
+  CELL_TONE_ATTR,
+  cellBackgroundAttrs,
+  TABLE_BORDER_COLOR_ATTR,
+  TABLE_BORDER_COLOR_VAR,
 } from './blocks/table';
 export type { FootnotesBlockData } from './blocks/footnotes';
 export { footnotesBlockHandler } from './blocks/footnotes';

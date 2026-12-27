@@ -81,6 +81,7 @@ import {
   tableColFormat,
   tableHeaderFormat,
   tableColAlignFormat,
+  tableCellBackgroundFormat,
 } from './formats/block';
 
 // Embed formats
@@ -145,6 +146,7 @@ export const defaultBlockFormats: Format[] = [
   tableColFormat,
   tableHeaderFormat,
   tableColAlignFormat,
+  tableCellBackgroundFormat,
   accordionFormat,
   accordionCollapsedFormat,
   accordionBodyFormat,

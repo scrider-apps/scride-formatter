@@ -4,6 +4,7 @@
  * Provides conversion between Delta and Markdown formats.
  */
 
+export { spanCellBackgroundWrapper, type CellBackgroundWrapper } from './table-cell-background';
 export { deltaToMarkdown, inlineStyleOf, spanInlineStyleWrapper } from './delta-to-markdown';
 export type {
   DeltaToMarkdownOptions,

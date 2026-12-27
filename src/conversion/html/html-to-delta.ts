@@ -19,7 +19,12 @@ import {
   fromVideoEmbedUrl,
 } from './config';
 import { slugify } from '../utils/slugify';
-import { enrichTableBlockFromHost, type TableBlockData } from '../../schema/blocks/table';
+import {
+  CELL_BACKGROUND_ATTR,
+  enrichTableBlockFromHost,
+  type TableBlockData,
+} from '../../schema/blocks/table';
+import { parseCellBackground } from '../markdown/table-cell-background';
 import { audioAttrs, audioSrc } from '../../schema/formats/embed/audio';
 import { ACCORDION_MAX_LEVEL } from '../../schema/formats/block/accordion';
 import {
@@ -1221,6 +1226,10 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
       }
       if (colAlign) {
         currentBlockAttributes['table-col-align'] = colAlign;
+      }
+      const background = parseCellBackground(cell.getAttribute(CELL_BACKGROUND_ATTR));
+      if (background) {
+        currentBlockAttributes['table-cell-background'] = background;
       }
 
       // Process cell content (inline elements)
