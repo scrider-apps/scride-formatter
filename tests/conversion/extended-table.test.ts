@@ -1326,6 +1326,24 @@ describe('Extended Table: Delta → GFM Markdown', () => {
     expect(deltaToMarkdown(delta, { blockHandlers })).toContain('data-border-color="#c5ccd3"');
   });
 
+  it('should round-trip a table without visible lines', () => {
+    const data = {
+      type: 'table' as const,
+      borderColor: 'transparent',
+      cells: { '0:0': { ops: [{ insert: 'A\n' }] } },
+    };
+    expect(tableBlockHandler.validate(data)).toBe(true);
+    expect(tableBlockHandler.validate({ ...data, borderColor: 'red;x' })).toBe(false);
+    const html = deltaToHtml(tableEmbed(data), { blockHandlers });
+    expect(html).toContain(
+      'data-border-color="transparent" style="--scrider-table-border-color: transparent; border-color: transparent"',
+    );
+    expect(extractBlockData(htmlToDelta(html, { blockHandlers }))?.borderColor).toBe('transparent');
+    expect(deltaToMarkdown(tableEmbed(data), { blockHandlers })).toContain(
+      'data-border-color="transparent"',
+    );
+  });
+
   it('should render 3×3 GFM table correctly', () => {
     const delta = tableEmbed({
       type: 'table',

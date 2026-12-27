@@ -54,6 +54,7 @@ export {
   cellBackgroundAttrs,
   TABLE_BORDER_COLOR_ATTR,
   TABLE_BORDER_COLOR_VAR,
+  TABLE_BORDER_NONE,
 } from './blocks/table';
 export type { FootnotesBlockData } from './blocks/footnotes';
 export { footnotesBlockHandler } from './blocks/footnotes';

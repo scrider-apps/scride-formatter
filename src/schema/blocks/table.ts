@@ -36,6 +36,9 @@ export function cellBackgroundAttrs(background: string): string {
 export const TABLE_BORDER_COLOR_ATTR = 'data-border-color';
 export const TABLE_BORDER_COLOR_VAR = '--scrider-table-border-color';
 
+/** `borderColor` of a table without visible lines, as Word's "no border". Since 1.48.0. */
+export const TABLE_BORDER_NONE = 'transparent';
+
 /** Block-level float on extended table host (4.2.10). */
 export type TableBlockFloat = 'left' | 'center' | 'right';
 
@@ -114,7 +117,10 @@ export interface TableBlockData {
   float?: TableBlockFloat;
   /** Block position when width is set (margin-based, no float). */
   blockAlign?: TableBlockAlign;
-  /** Color of the grid, hex (`#c5ccd3`). Omitted = the document's own. Since 1.47.0. */
+  /**
+   * Color of the grid, hex (`#c5ccd3`). Omitted = the document's own. Since 1.47.0.
+   * `transparent` — no visible lines. Since 1.48.0.
+   */
   borderColor?: string;
   /** Column alignments */
   colAligns?: (CellAlign | null)[];
@@ -179,6 +185,13 @@ function rowspanCrossesHeaderBoundary(
 /** Hex only: the value goes into a `style` attribute as is. */
 function isTableColor(value: unknown): value is string {
   return typeof value === 'string' && isValidHexColor(value);
+}
+
+/** Grid color as stored: hex or `transparent`; `null` when it is neither. */
+function toGridColor(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  if (value.toLowerCase() === TABLE_BORDER_NONE) return TABLE_BORDER_NONE;
+  return isTableColor(value) ? toHexColor(value) : null;
 }
 
 /**
@@ -982,8 +995,8 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
     result.colWidths = colWidths;
   }
 
-  const borderColor = table.getAttribute(TABLE_BORDER_COLOR_ATTR);
-  if (isTableColor(borderColor)) result.borderColor = toHexColor(borderColor);
+  const borderColor = toGridColor(table.getAttribute(TABLE_BORDER_COLOR_ATTR));
+  if (borderColor) result.borderColor = borderColor;
 
   const rowHeights = extractRowHeights(rows);
   if (rowHeights) {
@@ -1116,7 +1129,7 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
     }
 
     // 9f. grid color validation
-    if (data.borderColor !== undefined && !isTableColor(data.borderColor)) {
+    if (data.borderColor !== undefined && !toGridColor(data.borderColor)) {
       return false;
     }
 
@@ -1148,8 +1161,8 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
     const headerRows = data.headerRows ?? 0;
 
     let tableAttrs = '';
-    if (isTableColor(data.borderColor)) {
-      const color = toHexColor(data.borderColor);
+    const color = toGridColor(data.borderColor);
+    if (color) {
       tableAttrs = ` ${TABLE_BORDER_COLOR_ATTR}="${color}" style="${TABLE_BORDER_COLOR_VAR}: ${color}; border-color: ${color}"`;
     }
     let html = `<table${tableAttrs}>${nl}`;

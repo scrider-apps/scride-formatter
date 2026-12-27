@@ -67,6 +67,7 @@ export {
   CELL_TONE_ATTR,
   TABLE_BORDER_COLOR_ATTR,
   TABLE_BORDER_COLOR_VAR,
+  TABLE_BORDER_NONE,
   footnotesBlockHandler,
   alertBlockHandler,
   columnsBlockHandler,
