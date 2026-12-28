@@ -73,6 +73,16 @@ export {
   boxBlockHandler,
   extractBoxOpAttributes,
 } from './blocks/box';
+export type { TocBlockData, TocEntry } from './blocks/toc';
+export {
+  TOC_ATTR,
+  TOC_CLASS,
+  TOC_LEADER_CLASS,
+  TOC_LINE_CLASS,
+  TOC_PAGE_CLASS,
+  TOC_TITLE_CLASS,
+  tocBlockHandler,
+} from './blocks/toc';
 
 // Default registry
 export {

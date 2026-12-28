@@ -11,7 +11,7 @@ Schema, conversion and block handlers for rich-text content. HTML, Markdown, san
 - **Schema** — extensible format registry (32 built-in formats: inline, block, embed — including `softBreak` for Shift+Enter line breaks)
 - **HTML conversion** — `deltaToHtml()` / `htmlToDelta()` with DOM adapters (browser + Node.js)
 - **Markdown conversion** — `deltaToMarkdown()` / `markdownToDelta()` (GFM, math, footnotes)
-- **Block handlers** — tables, footnotes, alerts, columns, inline-box
+- **Block handlers** — tables, footnotes, alerts, columns, inline-box, contents
 - **Sanitization** — `sanitizeDelta()`, `validateDelta()`, `normalizeDelta()`
 - **Dual format** — ESM + CJS builds
 - **Strict TypeScript** — full type safety, discriminated unions
@@ -176,6 +176,7 @@ Built-in handlers:
 | `footnotesBlockHandler` | `footnotes` | Footnotes with `[^id]` references |
 | `columnsBlockHandler` | `columns` | Multi-column layout (CSS Grid) |
 | `boxBlockHandler` | `box` | Inline-box with float/overflow |
+| `tocBlockHandler` | `toc` | Contents: title, heading lines, leader, page number |
 
 ## Ecosystem
 

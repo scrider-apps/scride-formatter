@@ -104,6 +104,7 @@ import { footnotesBlockHandler } from './blocks/footnotes';
 import { alertBlockHandler } from './blocks/alert';
 import { columnsBlockHandler } from './blocks/columns';
 import { boxBlockHandler } from './blocks/box';
+import { tocBlockHandler } from './blocks/toc';
 
 /**
  * All default inline formats
@@ -240,6 +241,7 @@ export function createDefaultRegistry(): Registry {
  * - alertBlockHandler (Alerts/Admonitions)
  * - columnsBlockHandler (Columns Layout)
  * - boxBlockHandler (Inline-Box / Float Container)
+ * - tocBlockHandler (Contents)
  *
  * @returns BlockHandlerRegistry with default handlers
  *
@@ -251,6 +253,7 @@ export function createDefaultRegistry(): Registry {
  * blockHandlers.has('alert'); // true
  * blockHandlers.has('columns'); // true
  * blockHandlers.has('box'); // true
+ * blockHandlers.has('toc'); // true
  * ```
  */
 export function createDefaultBlockHandlers(): BlockHandlerRegistry {
@@ -259,5 +262,6 @@ export function createDefaultBlockHandlers(): BlockHandlerRegistry {
     .register(footnotesBlockHandler)
     .register(alertBlockHandler)
     .register(columnsBlockHandler)
-    .register(boxBlockHandler);
+    .register(boxBlockHandler)
+    .register(tocBlockHandler);
 }

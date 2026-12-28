@@ -81,6 +81,7 @@ describe('Public API exports (@scrider/formatter)', () => {
     expect(handlers.has('table')).toBe(true);
     expect(handlers.has('footnotes')).toBe(true);
     expect(handlers.has('alert')).toBe(true);
+    expect(handlers.has('toc')).toBe(true);
   });
 
   it('exports tableBlockHandler', () => {

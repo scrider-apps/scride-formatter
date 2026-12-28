@@ -450,10 +450,14 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     }
 
     // Check for footnotes section: <section class="footnotes">
-    if (tagName === 'section' || tagName === 'div') {
+    if (tagName === 'section' || tagName === 'div' || tagName === 'nav') {
       const className = node.getAttribute('class') || '';
       if (className.includes('footnotes')) {
         processFootnotesSection(node);
+        return;
+      }
+      if (node.hasAttribute('data-scrider-toc') || className.split(/\s+/).includes('scrider-toc')) {
+        processTocElement(node);
         return;
       }
       if (className.includes('markdown-alert')) {
@@ -1003,6 +1007,30 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
 
     // Fallback: process children normally
     processChildren(section);
+  }
+
+  /**
+   * Process a contents block: `<div class="scrider-toc">` or `<nav data-scrider-toc>`.
+   * If blockHandlers has a 'toc' handler registered, parse as a block embed.
+   * Otherwise, process children normally (graceful fallback).
+   */
+  function processTocElement(element: DOMElement): void {
+    const tocHandler = options.blockHandlers?.get('toc');
+    if (tocHandler) {
+      const blockContext: BlockContext = {
+        registry: undefined as never,
+      };
+      const data = tocHandler.fromHtml(element, blockContext);
+      if (data) {
+        beginBlockEmbedLine();
+        delta.insert({ block: data });
+        delta.insert('\n');
+        atLineStart = true;
+        return;
+      }
+    }
+
+    processChildren(element);
   }
 
   /**

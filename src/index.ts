@@ -52,6 +52,7 @@ export type { FootnotesBlockData } from './schema';
 export type { AlertBlockData, AlertType } from './schema';
 export type { ColumnsBlockData } from './schema';
 export type { BoxBlockData, BoxFloat, BoxOverflow, BoxOpAttributes } from './schema';
+export type { TocBlockData, TocEntry } from './schema';
 export {
   ALERT_TYPES,
   BOX_FLOAT_VALUES,
@@ -77,6 +78,13 @@ export {
   columnsBlockHandler,
   boxBlockHandler,
   extractBoxOpAttributes,
+  tocBlockHandler,
+  TOC_ATTR,
+  TOC_CLASS,
+  TOC_LEADER_CLASS,
+  TOC_LINE_CLASS,
+  TOC_PAGE_CLASS,
+  TOC_TITLE_CLASS,
 } from './schema';
 
 // Individual formats (for custom registries)
