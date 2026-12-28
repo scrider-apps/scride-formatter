@@ -39,6 +39,15 @@ export const TABLE_BORDER_COLOR_VAR = '--scrider-table-border-color';
 /** `borderColor` of a table without visible lines, as Word's "no border". Since 1.48.0. */
 export const TABLE_BORDER_NONE = 'transparent';
 
+/**
+ * Cell padding of a table, on `<table>`: four numbers in pt, top, right, bottom, left.
+ * The variables next to it are the ones the editor's cells read. Since 1.49.0.
+ */
+export const TABLE_CELL_PADDING_ATTR = 'data-cell-padding';
+
+/** pt: top, right, bottom, left. */
+export type TableCellPadding = [number, number, number, number];
+
 /** Block-level float on extended table host (4.2.10). */
 export type TableBlockFloat = 'left' | 'center' | 'right';
 
@@ -122,6 +131,11 @@ export interface TableBlockData {
    * `transparent` — no visible lines. Since 1.48.0.
    */
   borderColor?: string;
+  /**
+   * Padding of every cell in pt: top, right, bottom, left, as `TableFormat.cellPaddingPt`.
+   * Omitted = the document's own. Since 1.49.0.
+   */
+  cellPaddingPt?: TableCellPadding;
   /** Column alignments */
   colAligns?: (CellAlign | null)[];
   /** Cells indexed by "row:col" */
@@ -192,6 +206,29 @@ function toGridColor(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (value.toLowerCase() === TABLE_BORDER_NONE) return TABLE_BORDER_NONE;
   return isTableColor(value) ? toHexColor(value) : null;
+}
+
+function isCellPadding(value: unknown): value is TableCellPadding {
+  return (
+    Array.isArray(value) &&
+    value.length === 4 &&
+    value.every((side) => typeof side === 'number' && Number.isFinite(side) && side >= 0)
+  );
+}
+
+function parseCellPadding(value: string | null): TableCellPadding | null {
+  if (!value) return null;
+  const sides = value.trim().split(/\s+/).map(Number);
+  return isCellPadding(sides) ? sides : null;
+}
+
+function cellPaddingStyle(padding: TableCellPadding): string {
+  const [, right, , left] = padding;
+  return [
+    `--scrider-table-padding: ${padding.map((side) => `${side}pt`).join(' ')}`,
+    `--scrider-table-padding-right: ${right}pt`,
+    `--scrider-table-padding-left: ${left}pt`,
+  ].join('; ');
 }
 
 /**
@@ -570,6 +607,9 @@ function isGfmCompatible(data: TableBlockData): boolean {
 
   // Grid color → not representable in GFM. A cell fill is: see `wrapCellBackground`.
   if (data.borderColor !== undefined) return false;
+
+  // Cell padding → not representable in GFM
+  if (data.cellPaddingPt !== undefined) return false;
 
   // Check cells for colspan/rowspan
   for (const cell of Object.values(data.cells)) {
@@ -998,6 +1038,9 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
   const borderColor = toGridColor(table.getAttribute(TABLE_BORDER_COLOR_ATTR));
   if (borderColor) result.borderColor = borderColor;
 
+  const cellPadding = parseCellPadding(table.getAttribute(TABLE_CELL_PADDING_ATTR));
+  if (cellPadding) result.cellPaddingPt = cellPadding;
+
   const rowHeights = extractRowHeights(rows);
   if (rowHeights) {
     while (rowHeights.length < totalRows) rowHeights.push(0);
@@ -1133,6 +1176,11 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
       return false;
     }
 
+    // 9g. cell padding validation
+    if (data.cellPaddingPt !== undefined && !isCellPadding(data.cellPaddingPt)) {
+      return false;
+    }
+
     // 10. colAligns validation
     if (data.colAligns !== undefined) {
       if (!Array.isArray(data.colAligns) || data.colAligns.length !== cols) {
@@ -1161,10 +1209,17 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
     const headerRows = data.headerRows ?? 0;
 
     let tableAttrs = '';
+    const tableStyles: string[] = [];
     const color = toGridColor(data.borderColor);
     if (color) {
-      tableAttrs = ` ${TABLE_BORDER_COLOR_ATTR}="${color}" style="${TABLE_BORDER_COLOR_VAR}: ${color}; border-color: ${color}"`;
+      tableAttrs += ` ${TABLE_BORDER_COLOR_ATTR}="${color}"`;
+      tableStyles.push(`${TABLE_BORDER_COLOR_VAR}: ${color}; border-color: ${color}`);
     }
+    if (isCellPadding(data.cellPaddingPt)) {
+      tableAttrs += ` ${TABLE_CELL_PADDING_ATTR}="${data.cellPaddingPt.join(' ')}"`;
+      tableStyles.push(cellPaddingStyle(data.cellPaddingPt));
+    }
+    if (tableStyles.length > 0) tableAttrs += ` style="${tableStyles.join('; ')}"`;
     let html = `<table${tableAttrs}>${nl}`;
 
     // Render <colgroup> if colWidths specified

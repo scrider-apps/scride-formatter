@@ -1344,6 +1344,34 @@ describe('Extended Table: Delta → GFM Markdown', () => {
     );
   });
 
+  it('should round-trip the cell padding of a table, Markdown too', () => {
+    const data = {
+      type: 'table' as const,
+      borderColor: '#c5ccd3',
+      cellPaddingPt: [2, 5.4, 3, 5.4] as [number, number, number, number],
+      cells: { '0:0': { ops: [{ insert: 'A\n' }] } },
+    };
+    expect(tableBlockHandler.validate(data)).toBe(true);
+    for (const broken of [[2, 5.4, 3], [2, 5.4, 3, -1], ['2', 5.4, 3, 5.4], '2 5 3 5']) {
+      expect(tableBlockHandler.validate({ ...data, cellPaddingPt: broken as never })).toBe(false);
+    }
+    const html = deltaToHtml(tableEmbed(data), { blockHandlers });
+    expect(html).toContain(
+      '<table data-border-color="#c5ccd3" data-cell-padding="2 5.4 3 5.4" style="--scrider-table-border-color: #c5ccd3; border-color: #c5ccd3; ' +
+        '--scrider-table-padding: 2pt 5.4pt 3pt 5.4pt; --scrider-table-padding-right: 5.4pt; --scrider-table-padding-left: 5.4pt">',
+    );
+    expect(extractBlockData(htmlToDelta(html, { blockHandlers }))?.cellPaddingPt).toEqual([
+      2, 5.4, 3, 5.4,
+    ]);
+    const broken = html.replace('2 5.4 3 5.4', '2 x 3 5.4');
+    expect(extractBlockData(htmlToDelta(broken, { blockHandlers }))).not.toHaveProperty(
+      'cellPaddingPt',
+    );
+    expect(deltaToMarkdown(tableEmbed(data), { blockHandlers })).toContain(
+      'data-cell-padding="2 5.4 3 5.4"',
+    );
+  });
+
   it('should render 3×3 GFM table correctly', () => {
     const delta = tableEmbed({
       type: 'table',
