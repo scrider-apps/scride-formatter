@@ -11,6 +11,7 @@ import {
   resolveFormulaSize,
   resolveFormulaSpacing,
   resolveFormulaTagIndent,
+  resolveTableSpacing,
   sameDocumentStyle,
   withDocumentStyle,
 } from '../../src';
@@ -161,6 +162,26 @@ describe('resolveFormulaTagIndent', () => {
     expect(deltaToHtml(delta, { documentMetadata: { formulaTagIndentPt: 0 } })).toBe(
       deltaToHtml(delta),
     );
+  });
+});
+
+describe('resolveTableSpacing', () => {
+  it('reads a full valid value only; 0 is a value', () => {
+    const tableSpacing = { unit: 'pt' as const, before: 0, after: 6 };
+    expect(resolveTableSpacing({ tableSpacing })).toEqual(tableSpacing);
+    expect(resolveTableSpacing({})).toBeNull();
+    expect(resolveTableSpacing(null)).toBeNull();
+    for (const broken of [
+      { ...tableSpacing, before: -1 },
+      { ...tableSpacing, unit: 'px' },
+      { unit: 'em', before: 1 },
+    ]) {
+      expect(resolveTableSpacing({ tableSpacing: broken as never })).toBeNull();
+    }
+  });
+
+  it('is a part of the document style', () => {
+    expect(DOCUMENT_STYLE_FIELDS).toContain('tableSpacing');
   });
 });
 

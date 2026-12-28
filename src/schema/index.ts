@@ -8,6 +8,7 @@ export type {
   PageNumbersMetadata,
   PageOrientation,
   ScriderDocumentMetadata,
+  TableSpacing,
 } from './document-metadata';
 export {
   DOCUMENT_STYLE_FIELDS,
@@ -17,6 +18,7 @@ export {
   resolveFormulaSize,
   resolveFormulaSpacing,
   resolveFormulaTagIndent,
+  resolveTableSpacing,
   sameDocumentStyle,
   withDocumentStyle,
 } from './document-metadata';
@@ -56,6 +58,7 @@ export {
   TABLE_BORDER_COLOR_VAR,
   TABLE_BORDER_NONE,
   TABLE_CELL_PADDING_ATTR,
+  TABLE_REPEAT_HEADER_ATTR,
 } from './blocks/table';
 export type { FootnotesBlockData } from './blocks/footnotes';
 export { footnotesBlockHandler } from './blocks/footnotes';

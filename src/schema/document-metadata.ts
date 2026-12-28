@@ -43,6 +43,14 @@ export interface PageNumbersMetadata {
   start?: Record<string, number>;
 }
 
+/** {@link ScriderDocumentMetadata.tableSpacing}. Since 1.50.0. */
+export interface TableSpacing {
+  /** `em` — of the document size. */
+  unit: 'pt' | 'em';
+  before: number;
+  after: number;
+}
+
 /** {@link ScriderDocumentMetadata.pageOrientation}. Since 1.46.0. */
 export type PageOrientation = 'portrait' | 'landscape';
 
@@ -169,7 +177,8 @@ export interface ScriderDocumentMetadata {
   /**
    * On the Academic sheet, copy the table header onto each following page.
    * Omitted — the header stays at the start of the table. Ignored without
-   * {@link academicView}. Since 1.33.0.
+   * {@link academicView}. An Extended Table may set its own `repeatHeader`.
+   * Since 1.33.0.
    */
   repeatTableHeader?: boolean;
   /**
@@ -195,6 +204,11 @@ export interface ScriderDocumentMetadata {
    * passes it as `tablePresentation.format`. Since 1.37.0.
    */
   tableFormat?: TableFormat;
+  /**
+   * Space before and after every table. Omitted — the host's own. Not applied by
+   * itself: the host reads {@link resolveTableSpacing}. Since 1.50.0.
+   */
+  tableSpacing?: TableSpacing;
   /**
    * Size of every formula as a share of the text around it: a paragraph, a table
    * cell, a heading. A document uses either this or {@link formulaSizePt}; when
@@ -252,6 +266,7 @@ export interface ScriderDocumentMetadata {
  * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), orientation, page numbers,
  * heading numbers, the Academic sheet and a repeated table header are not part of a
  * style. Since 1.42.0. List look and formula size, spacing and tag indent since 1.44.0.
+ * Table spacing since 1.50.0.
  */
 export const DOCUMENT_STYLE_FIELDS = [
   'defaultFont',
@@ -278,6 +293,7 @@ export const DOCUMENT_STYLE_FIELDS = [
   'headingTextIndent',
   'tablePresentation',
   'tableFormat',
+  'tableSpacing',
   'formulaScale',
   'formulaSizePt',
   'formulaSpacingBeforeEm',
@@ -380,6 +396,18 @@ export const FORMULA_TAG_INDENT_DEFAULT_EM = 1;
 
 function nonNegative(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+/** Space around tables the document asks for; `null` — omitted or invalid. Since 1.50.0. */
+export function resolveTableSpacing(
+  metadata: Pick<ScriderDocumentMetadata, 'tableSpacing'> | null | undefined,
+): TableSpacing | null {
+  const spacing = metadata?.tableSpacing;
+  const before = nonNegative(spacing?.before);
+  const after = nonNegative(spacing?.after);
+  if (before === undefined || after === undefined) return null;
+  if (spacing?.unit !== 'pt' && spacing?.unit !== 'em') return null;
+  return { unit: spacing.unit, before, after };
 }
 
 function formulaGap(em: unknown, pt: unknown, useEm: boolean): FormulaGap {

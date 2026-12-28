@@ -45,6 +45,9 @@ export const TABLE_BORDER_NONE = 'transparent';
  */
 export const TABLE_CELL_PADDING_ATTR = 'data-cell-padding';
 
+/** `true` | `false` on `<table>`: {@link TableBlockData.repeatHeader}. Since 1.50.0. */
+export const TABLE_REPEAT_HEADER_ATTR = 'data-repeat-header';
+
 /** pt: top, right, bottom, left. */
 export type TableCellPadding = [number, number, number, number];
 
@@ -136,6 +139,11 @@ export interface TableBlockData {
    * Omitted = the document's own. Since 1.49.0.
    */
   cellPaddingPt?: TableCellPadding;
+  /**
+   * Header rows come again on each following page. Omitted = the document's
+   * `repeatTableHeader`; `false` turns it off for this table. Since 1.50.0.
+   */
+  repeatHeader?: boolean;
   /** Column alignments */
   colAligns?: (CellAlign | null)[];
   /** Cells indexed by "row:col" */
@@ -611,6 +619,9 @@ function isGfmCompatible(data: TableBlockData): boolean {
   // Cell padding → not representable in GFM
   if (data.cellPaddingPt !== undefined) return false;
 
+  // Own header repeat → not representable in GFM
+  if (data.repeatHeader !== undefined) return false;
+
   // Check cells for colspan/rowspan
   for (const cell of Object.values(data.cells)) {
     if (cell === null) return false; // null means merged — not GFM
@@ -1041,6 +1052,11 @@ function parseTableElement(table: DOMElement, context: BlockContext): TableBlock
   const cellPadding = parseCellPadding(table.getAttribute(TABLE_CELL_PADDING_ATTR));
   if (cellPadding) result.cellPaddingPt = cellPadding;
 
+  const repeatHeader = table.getAttribute(TABLE_REPEAT_HEADER_ATTR);
+  if (repeatHeader === 'true' || repeatHeader === 'false') {
+    result.repeatHeader = repeatHeader === 'true';
+  }
+
   const rowHeights = extractRowHeights(rows);
   if (rowHeights) {
     while (rowHeights.length < totalRows) rowHeights.push(0);
@@ -1181,6 +1197,11 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
       return false;
     }
 
+    // 9h. header repeat validation
+    if (data.repeatHeader !== undefined && typeof data.repeatHeader !== 'boolean') {
+      return false;
+    }
+
     // 10. colAligns validation
     if (data.colAligns !== undefined) {
       if (!Array.isArray(data.colAligns) || data.colAligns.length !== cols) {
@@ -1218,6 +1239,9 @@ export const tableBlockHandler: BlockHandler<TableBlockData> = {
     if (isCellPadding(data.cellPaddingPt)) {
       tableAttrs += ` ${TABLE_CELL_PADDING_ATTR}="${data.cellPaddingPt.join(' ')}"`;
       tableStyles.push(cellPaddingStyle(data.cellPaddingPt));
+    }
+    if (typeof data.repeatHeader === 'boolean') {
+      tableAttrs += ` ${TABLE_REPEAT_HEADER_ATTR}="${data.repeatHeader}"`;
     }
     if (tableStyles.length > 0) tableAttrs += ` style="${tableStyles.join('; ')}"`;
     let html = `<table${tableAttrs}>${nl}`;

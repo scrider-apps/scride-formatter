@@ -1372,6 +1372,28 @@ describe('Extended Table: Delta → GFM Markdown', () => {
     );
   });
 
+  it('should round-trip the header repeat of a table, Markdown too', () => {
+    const data = {
+      type: 'table' as const,
+      headerRows: 1,
+      cells: { '0:0': { ops: [{ insert: 'A\n' }] }, '1:0': { ops: [{ insert: 'B\n' }] } },
+    };
+    expect(tableBlockHandler.validate({ ...data, repeatHeader: 'true' as never })).toBe(false);
+    expect(deltaToHtml(tableEmbed(data), { blockHandlers })).not.toContain('data-repeat-header');
+    for (const repeatHeader of [true, false]) {
+      const own = { ...data, repeatHeader };
+      expect(tableBlockHandler.validate(own)).toBe(true);
+      const html = deltaToHtml(tableEmbed(own), { blockHandlers });
+      expect(html).toContain(`<table data-repeat-header="${repeatHeader}">`);
+      expect(extractBlockData(htmlToDelta(html, { blockHandlers }))?.repeatHeader).toBe(
+        repeatHeader,
+      );
+      expect(deltaToMarkdown(tableEmbed(own), { blockHandlers })).toContain(
+        `data-repeat-header="${repeatHeader}"`,
+      );
+    }
+  });
+
   it('should render 3×3 GFM table correctly', () => {
     const delta = tableEmbed({
       type: 'table',

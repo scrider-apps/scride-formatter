@@ -16,6 +16,7 @@ export type {
   PageNumbersMetadata,
   PageOrientation,
   ScriderDocumentMetadata,
+  TableSpacing,
 } from './schema';
 export {
   DOCUMENT_STYLE_FIELDS,
@@ -25,6 +26,7 @@ export {
   resolveFormulaSize,
   resolveFormulaSpacing,
   resolveFormulaTagIndent,
+  resolveTableSpacing,
   sameDocumentStyle,
   withDocumentStyle,
 } from './schema';
@@ -69,6 +71,7 @@ export {
   TABLE_BORDER_COLOR_VAR,
   TABLE_BORDER_NONE,
   TABLE_CELL_PADDING_ATTR,
+  TABLE_REPEAT_HEADER_ATTR,
   footnotesBlockHandler,
   alertBlockHandler,
   columnsBlockHandler,
