@@ -61,8 +61,14 @@ describe('TocBlockHandler: validate', () => {
     expect(tocBlockHandler.validate({ type: 'toc', title: 'Contents', entries: [] })).toBe(true);
   });
 
-  it('rejects an empty title', () => {
-    expect(tocBlockHandler.validate({ ...sample, title: '  ' })).toBe(false);
+  it('accepts an empty title and a block without one', () => {
+    expect(tocBlockHandler.validate({ ...sample, title: '' })).toBe(true);
+    expect(tocBlockHandler.validate({ type: 'toc', entries: sample.entries })).toBe(true);
+  });
+
+  it('rejects a title that is not text', () => {
+    expect(tocBlockHandler.validate({ ...sample, title: 5 as never })).toBe(false);
+    expect(tocBlockHandler.validate({ ...sample, title: null as never })).toBe(false);
   });
 
   it('rejects a level outside 1–6', () => {
@@ -103,6 +109,17 @@ describe('TocBlockHandler: normalize', () => {
     expect(normalized.title).toBe('Оглавление');
     expect(normalized.entries[0]?.text).toBe('Введение');
   });
+
+  it('keeps a missing title missing', () => {
+    const normalized = tocBlockHandler.normalize!(
+      { type: 'toc', entries: [{ level: 1, text: ' A ', href: '#a', page: 1 }] },
+      undefined as never,
+    );
+    expect(normalized).toEqual({
+      type: 'toc',
+      entries: [{ level: 1, text: 'A', href: '#a', page: 1 }],
+    });
+  });
 });
 
 describe('Contents: Delta → HTML', () => {
@@ -133,8 +150,21 @@ describe('Contents: Delta → HTML', () => {
   });
 
   it('skips an invalid contents block', () => {
-    const html = deltaToHtml(tocDelta({ type: 'toc', title: '', entries: [] }), { blockHandlers });
+    const html = deltaToHtml(tocDelta({ type: 'toc', title: 5 as never, entries: [] }), {
+      blockHandlers,
+    });
     expect(html).not.toContain('scrider-toc');
+  });
+
+  it('renders an empty line for an empty title and none without a title', () => {
+    const empty = deltaToHtml(tocDelta({ ...sample, title: '' }), { blockHandlers });
+    expect(empty).toContain('<p class="scrider-toc-title"><br></p>');
+    expect(empty).toContain('href="#research"');
+    const absent = deltaToHtml(tocDelta({ type: 'toc', entries: sample.entries }), {
+      blockHandlers,
+    });
+    expect(absent).not.toContain('scrider-toc-title');
+    expect(absent).toContain('href="#research"');
   });
 });
 
@@ -143,6 +173,16 @@ describe('Contents: HTML → Delta', () => {
     const html = deltaToHtml(tocDelta(), { blockHandlers });
     const delta = htmlToDelta(html, { blockHandlers });
     expect(readToc(delta)).toEqual(sample);
+  });
+
+  it('round-trips an empty title and a missing one', () => {
+    for (const data of [
+      { ...sample, title: '' },
+      { type: 'toc' as const, entries: sample.entries },
+    ]) {
+      const html = deltaToHtml(tocDelta(data), { blockHandlers });
+      expect(readToc(htmlToDelta(html, { blockHandlers }))).toStrictEqual(data);
+    }
   });
 
   it('reads a nav root marked with data-scrider-toc', () => {

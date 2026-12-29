@@ -176,7 +176,7 @@ Built-in handlers:
 | `footnotesBlockHandler` | `footnotes` | Footnotes with `[^id]` references |
 | `columnsBlockHandler` | `columns` | Multi-column layout (CSS Grid) |
 | `boxBlockHandler` | `box` | Inline-box with float/overflow |
-| `tocBlockHandler` | `toc` | Contents: title, heading lines, leader, page number |
+| `tocBlockHandler` | `toc` | Contents: title (may be empty or absent), heading lines, leader, page number |
 
 ## Ecosystem
 

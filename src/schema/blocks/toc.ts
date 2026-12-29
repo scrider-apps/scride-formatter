@@ -38,11 +38,12 @@ export interface TocEntry {
  * drawn by the host from {@link TOC_LEADER_CLASS}; the page number stays in
  * the markup so a copy and an export keep it.
  *
- * Since 1.51.0.
+ * Since 1.51.0. An empty or absent title: since 1.52.0.
  */
 export interface TocBlockData {
   type: 'toc';
-  title: string;
+  /** `''` keeps an empty title line, as a blank title field in Word. Absent: no title line. */
+  title?: string;
   entries: TocEntry[];
 }
 
@@ -182,7 +183,7 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
 
   validate(data: TocBlockData): boolean {
     if (!data || typeof data !== 'object' || data.type !== 'toc') return false;
-    if (typeof data.title !== 'string' || data.title.trim().length === 0) return false;
+    if (data.title !== undefined && typeof data.title !== 'string') return false;
     if (!Array.isArray(data.entries)) return false;
     return data.entries.every(isTocEntry);
   },
@@ -193,7 +194,11 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
     const ind = (level: number): string => (pretty ? '  '.repeat(level) : '');
 
     let html = `<div class="${TOC_CLASS}" ${TOC_ATTR}="">${nl}`;
-    html += `${ind(1)}<p class="${TOC_TITLE_CLASS}">${escapeHtml(data.title)}</p>${nl}`;
+    if (data.title !== undefined) {
+      // `<br>` gives the empty line its height and a place for the caret.
+      const title = data.title.trim() === '' ? '<br>' : escapeHtml(data.title);
+      html += `${ind(1)}<p class="${TOC_TITLE_CLASS}">${title}</p>${nl}`;
+    }
     for (const entry of data.entries) {
       html += `${ind(1)}<p class="${TOC_LINE_CLASS}" data-level="${entry.level}">`;
       html += `<a href="${escapeHtml(entry.href)}">${escapeHtml(entry.text)}</a>`;
@@ -208,8 +213,7 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
   fromHtml(element: DOMElement, _context: BlockContext): TocBlockData | null {
     if (!isTocRoot(element)) return null;
     const titleEl = findByClass(element, TOC_TITLE_CLASS);
-    const title = (titleEl?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    if (title.length === 0) return null;
+    const title = titleEl ? (titleEl.textContent ?? '').replace(/\s+/g, ' ').trim() : undefined;
 
     const entries: TocEntry[] = [];
     for (const line of linesOf(element)) {
@@ -217,7 +221,8 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
       if (!entry) return null;
       entries.push(entry);
     }
-    return { type: 'toc', title, entries };
+    if (!title && entries.length === 0) return null;
+    return { type: 'toc', ...(title !== undefined ? { title } : {}), entries };
   },
 
   toMarkdown(): string | null {
@@ -225,7 +230,7 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
   },
 
   normalize(data: TocBlockData): TocBlockData {
-    const title = data.title.trim();
+    const title = data.title?.trim();
     let changed = title !== data.title;
     const entries = data.entries.map((entry) => {
       const text = entry.text.trim();
@@ -233,6 +238,7 @@ export const tocBlockHandler: BlockHandler<TocBlockData> = {
       changed = true;
       return { ...entry, text };
     });
-    return changed ? { ...data, title, entries } : data;
+    if (!changed) return data;
+    return { ...data, ...(title !== undefined ? { title } : {}), entries };
   },
 };
