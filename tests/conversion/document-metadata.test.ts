@@ -68,6 +68,7 @@ describe('documentMetadataToPresentation', () => {
 
   it('returns undefined when no presentation fields are present', () => {
     expect(documentMetadataToPresentation({ headingAlign: 'left' })).toBeUndefined();
+    expect(documentMetadataToPresentation({ pageColumns: { count: 2 } })).toBeUndefined();
     expect(documentMetadataToPresentation({})).toBeUndefined();
   });
 });
@@ -198,6 +199,7 @@ describe('document style', () => {
     formulaTagIndentEm: 0,
     pageLayout: 'normal',
     pageOrientation: 'landscape',
+    pageColumns: { count: 2, minWidthPx: 240, maxWidthPx: 760 },
     academicView: true,
   };
 
@@ -234,6 +236,9 @@ describe('document style', () => {
   it('compares by value, not by reference', () => {
     expect(sameDocumentStyle(file, structuredClone(file))).toBe(true);
     expect(sameDocumentStyle(file, { ...file, pageLayout: 'wide' })).toBe(true);
+    expect(sameDocumentStyle(file, { ...file, pageColumns: { count: 1, maxWidthPx: 640 } })).toBe(
+      true,
+    );
     expect(sameDocumentStyle(file, { ...file, headingSizes: ['16pt'] })).toBe(false);
     expect(sameDocumentStyle(file, { ...file, lineSpacing: 1.5 })).toBe(false);
     expect(sameDocumentStyle(file, { ...file, formulaSpacingBeforeEm: 1.1 })).toBe(false);
@@ -252,6 +257,7 @@ describe('document style', () => {
     expect(DOCUMENT_STYLE_FIELDS).toContain('formulaTagIndentEm');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageLayout');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageOrientation');
+    expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageColumns');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('pageNumbers');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('numberedHeaders');
     expect(DOCUMENT_STYLE_FIELDS).not.toContain('academicView');

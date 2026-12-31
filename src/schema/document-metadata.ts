@@ -54,6 +54,25 @@ export interface TableSpacing {
 /** {@link ScriderDocumentMetadata.pageOrientation}. Since 1.46.0. */
 export type PageOrientation = 'portrait' | 'landscape';
 
+/**
+ * Columns of the whole document. {@link ScriderDocumentMetadata.pageColumns}.
+ * A fragment of the document may override this with its own mark; that mark is
+ * not a metadata field. Since 1.53.0.
+ */
+export interface PageColumnsMetadata {
+  /**
+   * Number of columns: 1, 2, 3, or more. The omitted metadata key is no column
+   * layout — the ribbon keeps its own width.
+   */
+  count: number;
+  /** Minimum column width in CSS px. */
+  minWidthPx?: number;
+  /** Maximum column width in CSS px. */
+  maxWidthPx?: number;
+  /** Gap between columns in CSS px. */
+  gapPx?: number;
+}
+
 export interface ScriderDocumentMetadata {
   /**
    * Line spacing multiplier, e.g. `1.5`. A Word multiple: a share of the font's
@@ -170,6 +189,13 @@ export interface ScriderDocumentMetadata {
    */
   pageOrientation?: PageOrientation;
   /**
+   * Columns of the whole document: count, and optional min / max width and gap
+   * in CSS px. Omitted — no column layout. A fragment may set its own columns;
+   * that mark is not this field. Not applied by itself: the host that draws the
+   * document reads it. Not part of a style template. Since 1.53.0.
+   */
+  pageColumns?: PageColumnsMetadata;
+  /**
    * Editor opens this document as the Academic sheet. Omitted — the ribbon.
    * Breaks are measured on screen and are not stored. Since 1.33.0.
    */
@@ -263,10 +289,10 @@ export interface ScriderDocumentMetadata {
 
 /**
  * Fields a style template sets: fonts, spacing, paragraph, lists, headings, tables,
- * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), orientation, page numbers,
+ * formulas. Page margins ({@link ScriderDocumentMetadata.pageLayout}), orientation, columns, page numbers,
  * heading numbers, the Academic sheet and a repeated table header are not part of a
  * style. Since 1.42.0. List look and formula size, spacing and tag indent since 1.44.0.
- * Table spacing since 1.50.0.
+ * Table spacing since 1.50.0. Columns since 1.53.0.
  */
 export const DOCUMENT_STYLE_FIELDS = [
   'defaultFont',

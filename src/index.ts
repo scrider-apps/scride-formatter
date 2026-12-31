@@ -13,6 +13,7 @@ export type {
   FormulaGap,
   FormulaSize,
   FormulaSpacing,
+  PageColumnsMetadata,
   PageNumbersMetadata,
   PageOrientation,
   ScriderDocumentMetadata,
