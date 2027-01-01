@@ -69,6 +69,9 @@ describe('documentMetadataToPresentation', () => {
   it('returns undefined when no presentation fields are present', () => {
     expect(documentMetadataToPresentation({ headingAlign: 'left' })).toBeUndefined();
     expect(documentMetadataToPresentation({ pageColumns: { count: 2 } })).toBeUndefined();
+    expect(
+      documentMetadataToPresentation({ pageColumns: { count: 2, weights: [3333, 6667] } }),
+    ).toBeUndefined();
     expect(documentMetadataToPresentation({})).toBeUndefined();
   });
 });
@@ -199,7 +202,7 @@ describe('document style', () => {
     formulaTagIndentEm: 0,
     pageLayout: 'normal',
     pageOrientation: 'landscape',
-    pageColumns: { count: 2, minWidthPx: 240, maxWidthPx: 760 },
+    pageColumns: { count: 2, minWidthPx: 240, maxWidthPx: 760, weights: [3333, 6667] },
     academicView: true,
   };
 

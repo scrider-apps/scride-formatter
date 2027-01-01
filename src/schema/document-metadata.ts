@@ -71,6 +71,12 @@ export interface PageColumnsMetadata {
   maxWidthPx?: number;
   /** Gap between columns in CSS px. */
   gapPx?: number;
+  /**
+   * Relative widths in document order, excluding gaps. For 2–12 columns,
+   * use `count` positive integers totalling 10,000 (e.g. [2500, 5000, 2500]).
+   * Omit for equal columns. Since 1.54.0.
+   */
+  weights?: number[];
 }
 
 export interface ScriderDocumentMetadata {
