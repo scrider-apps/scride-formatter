@@ -51,7 +51,7 @@ describe('Public API exports (@scrider/formatter)', () => {
   it('exports defaultFormats', () => {
     expect(defaultFormats).toBeDefined();
     expect(Array.isArray(defaultFormats)).toBe(true);
-    expect(defaultFormats.length).toBe(84); // 14 inline + 60 block (incl. header-numbered, titul, subtitul, accordion ×6, code-block ×4, quiz ×10, dialog ×10, voice ×9, soundbox ×8) + 9 embed (incl. softBreak, codeWidget, audio)
+    expect(defaultFormats.length).toBe(85);
     expect(defaultFormats.some((format) => format.name === 'header-numbered')).toBe(true);
     expect(defaultFormats.some((format) => format.name === 'titul')).toBe(true);
     expect(defaultFormats.some((format) => format.name === 'subtitul')).toBe(true);

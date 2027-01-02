@@ -79,6 +79,9 @@ export interface PageColumnsMetadata {
   weights?: number[];
 }
 
+/** Shared shape of the document-wide layout and an independent fragment override. */
+export type ColumnLayout = PageColumnsMetadata;
+
 export interface ScriderDocumentMetadata {
   /**
    * Line spacing multiplier, e.g. `1.5`. A Word multiple: a share of the font's

@@ -4,7 +4,12 @@
  * Converts a Delta document to an HTML string.
  */
 
-import { Delta, isInsert, isEmbedInsert } from '@scrider/delta';
+import { deepEqual, Delta, isInsert, isEmbedInsert } from '@scrider/delta';
+import {
+  COLUMN_SECTION_ATTR,
+  isColumnSection,
+  type ColumnSection,
+} from '../../schema/formats/block/column-section';
 import type { Op, AttributeMap } from '@scrider/delta';
 import type { BlockHandlerRegistry } from '../../schema/BlockHandlerRegistry';
 import type { BlockContext } from '../../schema/BlockHandler';
@@ -228,6 +233,14 @@ interface LineContent {
  * ```
  */
 export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): string {
+  return convertDeltaToHtml(delta, options, true);
+}
+
+function convertDeltaToHtml(
+  delta: Delta,
+  options: DeltaToHtmlOptions,
+  preserveSections: boolean,
+): string {
   const lines = splitIntoLines(delta);
   const embedRenderers = { ...EMBED_RENDERERS, ...options.embedRenderers };
   const pretty = options.pretty ?? false;
@@ -256,6 +269,8 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
   // Letter markers for `list: "alpha"` (A, B, C). Independent of ordered 1.1.1.
   let alphaCounters: number[] = [];
   let openQuizId: string | null = null;
+  let columnSection: ColumnSection | undefined;
+  let openColumn = false;
 
   const closeOpenLists = (): void => {
     html += closeAllLists(listStack, pretty);
@@ -270,6 +285,34 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
     html += '</div>';
     if (pretty) html += '\n';
     openQuizId = null;
+  };
+
+  const closeColumn = (): void => {
+    closeQuiz();
+    closeOpenLists();
+    if (openColumn) html += pretty ? '</div>\n' : '</div>';
+    openColumn = false;
+  };
+
+  const syncColumnSection = (attributes: AttributeMap | undefined): void => {
+    const raw = attributes?.[COLUMN_SECTION_ATTR];
+    const section = isColumnSection(raw) ? raw : undefined;
+    if (!deepEqual(section, columnSection)) {
+      closeColumn();
+      if (columnSection) html += pretty ? '</div>\n' : '</div>';
+      if (section) {
+        html += `<div data-scrider-column-section="${escapeHtml(JSON.stringify(section))}">`;
+        if (pretty) html += '\n';
+      }
+      columnSection = section;
+    }
+    if (section && attributes?.['column-break'] === 'before') {
+      closeColumn();
+      html += pretty
+        ? '<div data-scrider-column-break="before">\n'
+        : '<div data-scrider-column-break="before">';
+      openColumn = true;
+    }
   };
 
   const syncQuiz = (attributes: AttributeMap | undefined): void => {
@@ -297,6 +340,7 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
     const line = lines[i];
     if (!line) continue;
 
+    if (preserveSections) syncColumnSection(line.attributes);
     syncQuiz(line.attributes);
 
     // Accordion lines win over table / quote / code formats (text-only model).
@@ -500,6 +544,7 @@ export function deltaToHtml(delta: Delta, options: DeltaToHtmlOptions = {}): str
   }
 
   // Close a quiz plate (and its lists) before any leftover list.
+  if (columnSection) syncColumnSection(undefined);
   closeQuiz();
   html += closeAllLists(listStack, pretty);
 
@@ -551,7 +596,7 @@ export function renderDelta(
   options: DeltaToHtmlOptions = {},
 ): string {
   return profile === 'editor'
-    ? deltaToHtml(delta, stripPresentationForEditor(options))
+    ? convertDeltaToHtml(delta, stripPresentationForEditor(options), false)
     : deltaToHtml(delta, options);
 }
 

@@ -8,6 +8,8 @@ export * from '@scrider/delta';
 
 // Schema (Registry & Formats)
 export type {
+  ColumnLayout,
+  ColumnSection,
   DocumentOrigin,
   DocumentStyle,
   FormulaGap,
@@ -19,6 +21,17 @@ export type {
   ScriderDocumentMetadata,
   TableSpacing,
 } from './schema';
+export {
+  COLUMN_SECTION_ATTR,
+  COLUMN_SECTION_MAX_COUNT,
+  columnSectionFormat,
+  isColumnSection,
+} from './schema';
+export {
+  applyColumnSection,
+  parseSmdColumnSection,
+  writeSmdColumnSections,
+} from './conversion/markdown/column-sections';
 export {
   DOCUMENT_STYLE_FIELDS,
   FORMULA_SPACING_DEFAULT_EM,

@@ -1,5 +1,6 @@
 // Core types and classes
 export type {
+  ColumnLayout,
   DocumentOrigin,
   DocumentStyle,
   FormulaGap,
@@ -11,6 +12,13 @@ export type {
   ScriderDocumentMetadata,
   TableSpacing,
 } from './document-metadata';
+export {
+  COLUMN_SECTION_ATTR,
+  COLUMN_SECTION_MAX_COUNT,
+  columnSectionFormat,
+  isColumnSection,
+  type ColumnSection,
+} from './formats/block/column-section';
 export {
   DOCUMENT_STYLE_FIELDS,
   FORMULA_SPACING_DEFAULT_EM,

@@ -1,5 +1,6 @@
 import type { Format } from './Format';
 import { Registry } from './Registry';
+import { columnSectionFormat } from './formats/block/column-section';
 
 // Inline formats
 import {
@@ -130,6 +131,7 @@ export const defaultInlineFormats: Format[] = [
  * All default block formats
  */
 export const defaultBlockFormats: Format[] = [
+  columnSectionFormat,
   headerFormat,
   headerIdFormat,
   headerNumberedFormat,

@@ -13,6 +13,12 @@ import type { BlockHandlerRegistry } from '../../schema/BlockHandlerRegistry';
 import type { BlockContext } from '../../schema/BlockHandler';
 import type { Registry } from '../../schema/Registry';
 import {
+  COLUMN_SECTION_ATTR,
+  isColumnSection,
+  type ColumnSection,
+} from '../../schema/formats/block/column-section';
+import { columnSectionLines } from '../column-section-lines';
+import {
   TAG_TO_INLINE_FORMAT,
   TAG_TO_BLOCK_FORMAT,
   CSS_ALIGN_TO_FORMAT,
@@ -236,6 +242,9 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
   let accordionDepth = 0;
   let accordionBodyLevel: number | null = null;
   let newlineCount = 0;
+  let insideColumnSection = false;
+  const columnSections: { start: number; end: number; section: ColumnSection }[] = [];
+  const columnBreaks = new Set<number>();
 
   // Context for tag handlers
   const context: ParserContext = {
@@ -344,6 +353,46 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     const handler = findTagHandler(tagHandlers, node, tagName);
     if (handler) {
       handler(node, context);
+      return;
+    }
+
+    if (tagName === 'div' && !insideColumnSection) {
+      const encoded = node.getAttribute('data-scrider-column-section');
+      if (encoded !== null) {
+        let section: unknown;
+        try {
+          section = JSON.parse(encoded);
+        } catch {
+          // Invalid attributes leave the children as ordinary HTML.
+        }
+        if (isColumnSection(section)) {
+          beginBlockEmbedLine();
+          const start = delta.length();
+          insideColumnSection = true;
+          processChildren(node);
+          beginBlockEmbedLine();
+          insideColumnSection = false;
+          const end = delta.length();
+          if (start < end) columnSections.push({ start, end, section });
+          return;
+        }
+        beginBlockEmbedLine();
+        processChildren(node);
+        beginBlockEmbedLine();
+        return;
+      }
+    }
+
+    if (
+      tagName === 'div' &&
+      insideColumnSection &&
+      node.getAttribute('data-scrider-column-break') === 'before'
+    ) {
+      beginBlockEmbedLine();
+      const start = delta.length();
+      processChildren(node);
+      beginBlockEmbedLine();
+      if (start < delta.length()) columnBreaks.add(start);
       return;
     }
 
@@ -1538,7 +1587,22 @@ export function htmlToDelta(html: string, options: HtmlToDeltaOptions = {}): Del
     }
   }
 
-  return delta;
+  if (columnSections.length === 0) return delta;
+  const change = new Delta();
+  let patched = 0;
+  let sectionIndex = 0;
+  for (const { start, end, newline } of columnSectionLines(delta)) {
+    while (columnSections[sectionIndex] && start >= columnSections[sectionIndex]!.end)
+      sectionIndex++;
+    const range = columnSections[sectionIndex];
+    if (!range) break;
+    if (!newline || start < range.start || end > range.end) continue;
+    const attrs: AttributeMap = { [COLUMN_SECTION_ATTR]: range.section };
+    if (columnBreaks.has(start)) attrs['column-break'] = 'before';
+    change.retain(end - 1 - patched).retain(1, attrs);
+    patched = end;
+  }
+  return delta.compose(change);
 }
 
 /**
